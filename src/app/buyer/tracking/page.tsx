@@ -5,12 +5,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MapCanvas, type MapMarker } from "@/components/maps/map";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { buildRouteGeometry, VALLEY_CENTER } from "@/mocks/geo";
+import { trackingRoute as geometry, VALLEY_CENTER } from "@/mocks/geo";
 import { formatDateTime } from "@/lib/formatting";
 
 const origin = { lat: 27.6766, lng: 85.3878 }; // Himalaya depot
 const destination = { lat: 27.6758, lng: 85.3085 }; // Jhamsikhel
-const { geometry } = buildRouteGeometry(origin, destination);
 const progress = 0.62;
 const idx = Math.floor(geometry.coordinates.length * progress);
 const pos = geometry.coordinates[Math.min(idx, geometry.coordinates.length - 1)];

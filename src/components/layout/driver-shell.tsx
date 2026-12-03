@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { Camera, ClipboardList, History, LogOut, Navigation, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { useAuth } from "@/lib/auth/context";
 
 const TABS = [
@@ -29,7 +28,6 @@ export function DriverShell({ children }: { children: React.ReactNode }) {
           <p className="text-[11px] text-graphite-foreground/55">On duty · demo</p>
         </div>
         <div className="flex items-center gap-1">
-          <ThemeToggle className="text-graphite-foreground hover:bg-white/10" />
           <Button variant="ghost" size="icon-sm" className="text-graphite-foreground hover:bg-white/10" onClick={() => { signOut(); router.push("/login"); }} aria-label="Sign out">
             <LogOut className="size-4" />
           </Button>

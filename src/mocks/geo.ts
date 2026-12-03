@@ -1,25 +1,11 @@
 import type { LatLng } from "@/types";
 import { warehouses } from "./data";
+import roadGeometry from "./road-geometry.json";
 
-/** Demo geodata for the Kathmandu valley. Development fixtures, NOT survey-grade data. */
+/** Demo geodata for the Kathmandu valley. Development fixtures, NOT survey-grade data.
+ *  Line geometry was snapped to OpenStreetMap roads with the OSRM demo router. */
 
 export const VALLEY_CENTER: LatLng = { lat: 27.6935, lng: 85.321 };
-
-export interface NamedPlace {
-  id: string;
-  name: string;
-  district: string;
-  lat: number;
-  lng: number;
-}
-
-export const destinations: NamedPlace[] = [
-  { id: "d1", name: "Site — Jhamsikhel housing", district: "Lalitpur", lat: 27.6758, lng: 85.3085 },
-  { id: "d2", name: "Site — Bhaktapur Durbar expansion", district: "Bhaktapur", lat: 27.671, lng: 85.4298 },
-  { id: "d3", name: "Site — Budhanilkantha villa", district: "Kathmandu", lat: 27.7786, lng: 85.362 },
-  { id: "d4", name: "Site — Godawari resort", district: "Lalitpur", lat: 27.5976, lng: 85.3792 },
-  { id: "d5", name: "Site — Koteshwor commercial", district: "Kathmandu", lat: 27.6786, lng: 85.3497 },
-];
 
 export const warehousePoints: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
@@ -30,38 +16,23 @@ export const warehousePoints: GeoJSON.FeatureCollection = {
   })),
 };
 
+const line = (name: keyof typeof roadGeometry): GeoJSON.LineString => ({
+  type: "LineString",
+  coordinates: roadGeometry[name],
+});
+
+/** Demo tracking route: Himalaya depot to Jhamsikhel. */
+export const trackingRoute = line("tracking");
+
 /** Road segments carrying classification + a condition state, used to colour the map layers. */
 export const roadNetwork: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
   features: [
-    {
-      type: "Feature",
-      properties: { name: "Araniko Highway", classification: "highway", condition: "fair", state: "current" },
-      geometry: { type: "LineString", coordinates: [[85.345, 27.6755], [85.39, 27.673], [85.43, 27.671]] },
-    },
-    {
-      type: "Feature",
-      properties: { name: "Ring Road", classification: "arterial", condition: "good", state: "current" },
-      geometry: {
-        type: "LineString",
-        coordinates: [[85.3015, 27.7349], [85.345, 27.735], [85.3497, 27.6786], [85.3247, 27.6587], [85.2903, 27.68], [85.2903, 27.72], [85.3015, 27.7349]],
-      },
-    },
-    {
-      type: "Feature",
-      properties: { name: "Balaju bypass", classification: "arterial", condition: "under_construction", state: "active_closure" },
-      geometry: { type: "LineString", coordinates: [[85.3015, 27.7349], [85.305, 27.745], [85.315, 27.75]] },
-    },
-    {
-      type: "Feature",
-      properties: { name: "Satdobato–Godawari road", classification: "rural", condition: "landslide", state: "unverified" },
-      geometry: { type: "LineString", coordinates: [[85.3247, 27.6587], [85.355, 27.63], [85.3792, 27.5976]] },
-    },
-    {
-      type: "Feature",
-      properties: { name: "Chobhar–Dakshinkali road", classification: "rural", condition: "poor", state: "current" },
-      geometry: { type: "LineString", coordinates: [[85.2903, 27.6539], [85.28, 27.62], [85.27, 27.59]] },
-    },
+    { type: "Feature", properties: { name: "Araniko Highway", classification: "highway", condition: "fair", state: "current" }, geometry: line("Araniko Highway") },
+    { type: "Feature", properties: { name: "Ring Road", classification: "arterial", condition: "good", state: "current" }, geometry: line("Ring Road") },
+    { type: "Feature", properties: { name: "Balaju bypass", classification: "arterial", condition: "under_construction", state: "active_closure" }, geometry: line("Balaju bypass") },
+    { type: "Feature", properties: { name: "Satdobato–Godawari road", classification: "rural", condition: "landslide", state: "unverified" }, geometry: line("Satdobato–Godawari road") },
+    { type: "Feature", properties: { name: "Chobhar–Dakshinkali road", classification: "rural", condition: "poor", state: "current" }, geometry: line("Chobhar–Dakshinkali road") },
   ],
 };
 
@@ -76,9 +47,8 @@ function haversineKm(a: LatLng, b: LatLng): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-/** ponytail: deterministic demo geometry — a slightly bowed polyline, not a real routed path.
- *  The real Valhalla adapter replaces this; the UI consumes the same shape. */
-export function buildRouteGeometry(origin: LatLng, destination: LatLng) {
+/** Offline fallback: a slightly bowed polyline, not a real routed path. */
+function bowedLine(origin: LatLng, destination: LatLng) {
   const mid = {
     lat: (origin.lat + destination.lat) / 2 + 0.006,
     lng: (origin.lng + destination.lng) / 2 - 0.004,
@@ -92,4 +62,50 @@ export function buildRouteGeometry(origin: LatLng, destination: LatLng) {
   const distanceKm = Math.round(straight * 1.45 * 10) / 10;
   const geometry: GeoJSON.LineString = { type: "LineString", coordinates };
   return { geometry, distanceKm };
+}
+
+type RoadRoute = { geometry: GeoJSON.LineString; distanceKm: number; source: string };
+const routeCache = new Map<string, RoadRoute>();
+
+/** ponytail: OSRM public demo server for the dev preview only (no SLA, light use). The real
+ *  Valhalla adapter replaces this; the UI consumes the same shape. */
+export async function routeOnRoads(origin: LatLng, destination: LatLng): Promise<RoadRoute> {
+  const key = `${origin.lng},${origin.lat};${destination.lng},${destination.lat}`;
+  const hit = routeCache.get(key);
+  if (hit) return hit;
+  try {
+    const res = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${key}?overview=full&geometries=geojson`,
+      { signal: AbortSignal.timeout(5000) },
+    );
+    const j = await res.json();
+    if (j.code === "Ok") {
+      const r: RoadRoute = {
+        geometry: j.routes[0].geometry,
+        distanceKm: Math.round(j.routes[0].distance / 100) / 10,
+        source: "OpenStreetMap road routing (dev preview)",
+      };
+      routeCache.set(key, r);
+      return r;
+    }
+  } catch {
+    // network or timeout: fall through to the approximate line
+  }
+  return { ...bowedLine(origin, destination), source: "Approximate line, routing unavailable" };
+}
+
+/** Reverse-geocodes a dropped pin with OSM Nominatim (dev preview, light use); coordinates on failure. */
+export async function placeName(p: LatLng): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${p.lat}&lon=${p.lng}`,
+      { signal: AbortSignal.timeout(5000) },
+    );
+    const j = await res.json();
+    const parts = String(j.display_name ?? "").split(", ").slice(0, 3);
+    if (parts[0]) return parts.join(", ");
+  } catch {
+    // offline: fall back to coordinates
+  }
+  return `Pin at ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`;
 }

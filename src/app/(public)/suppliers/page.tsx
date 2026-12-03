@@ -14,10 +14,10 @@ export default function SuppliersPage() {
       <p className="mt-2 max-w-2xl text-muted-foreground">
         Construction material suppliers and machinery dealers across the Kathmandu valley.
       </p>
-      <div className="mt-8 grid gap-3 md:grid-cols-2">
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading
-          ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)
-          : data?.map((s) => <SupplierCard key={s.id} supplier={s} />)}
+          ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-80 rounded-2xl" />)
+          : data?.map((s, i) => <SupplierCard key={s.id} supplier={s} preload={i < 3} />)}
       </div>
     </Container>
   );

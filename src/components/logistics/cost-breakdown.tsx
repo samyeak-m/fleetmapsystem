@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CostComponent } from "@/types";
 import { formatNPR } from "@/lib/formatting";
 
@@ -5,6 +6,7 @@ export function CostBreakdown({
   components,
   total,
   snapshot,
+  action,
 }: {
   components: CostComponent[];
   total: number;
@@ -13,15 +15,14 @@ export function CostBreakdown({
     fuelRateVersion: string;
     calculatedAt: string;
   };
+  action?: ReactNode;
 }) {
   return (
-    <div>
-      <span className="mb-3 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Cost breakdown
-      </span>
-      <ul className="divide-y divide-border rounded-md border border-border">
+    <section className="@container">
+      <h3 className="mb-1 text-sm font-semibold">Cost breakdown</h3>
+      <ul className="grid gap-x-8 @xl:grid-cols-2">
         {components.map((c) => (
-          <li key={c.key} className="flex items-center justify-between gap-3 px-3 py-2">
+          <li key={c.key} className="flex items-center justify-between gap-3 border-b border-border py-2">
             <div className="min-w-0">
               <span className="text-sm">{c.label}</span>
               {c.note ? <p className="text-[11px] text-muted-foreground">{c.note}</p> : null}
@@ -29,17 +30,20 @@ export function CostBreakdown({
             <span className="font-mono text-sm tabular">{formatNPR(c.amount)}</span>
           </li>
         ))}
-        <li className="flex items-center justify-between gap-3 bg-muted/50 px-3 py-2.5">
-          <span className="text-sm font-semibold">Total delivery estimate</span>
-          <span className="font-mono text-base font-semibold">{formatNPR(total)}</span>
-        </li>
       </ul>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-4 py-3">
+        <div>
+          <span className="block text-xs text-muted-foreground">Total delivery estimate</span>
+          <span className="font-mono text-lg font-semibold">{formatNPR(total)}</span>
+        </div>
+        {action}
+      </div>
       {snapshot ? (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Estimate — not a confirmed price. Formula {snapshot.formulaVersion} · fuel rate{" "}
-          {snapshot.fuelRateVersion}. Historical quotations keep their original figures.
+          Estimate, not a confirmed price. Formula {snapshot.formulaVersion}, fuel rate {snapshot.fuelRateVersion}.
+          Historical quotations keep their original figures.
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

@@ -11,7 +11,7 @@ import {
   vehicles,
   warehouses,
 } from "@/mocks/data";
-import { buildRouteGeometry } from "@/mocks/geo";
+import { routeOnRoads } from "@/mocks/geo";
 import { evaluateSuitability, type RouteConditionSummary } from "@/lib/logistics/suitability";
 import { computeEstimate } from "@/lib/logistics/pricing";
 
@@ -124,7 +124,7 @@ export const mockAdapter: Api = {
 
   async calculateDelivery(req: DeliveryRequest): Promise<DeliveryResult> {
     await delay(650); // engines run on the backend in production
-    const { geometry, distanceKm } = buildRouteGeometry(req.origin, req.destination);
+    const { geometry, distanceKm, source } = await routeOnRoads(req.origin, req.destination);
     const durationMin = Math.round((distanceKm / 24) * 60);
     const cond = routeConditions();
     const snapshotId = `road-snapshot@${new Date().toISOString().slice(0, 10)}`;
@@ -138,7 +138,7 @@ export const mockAdapter: Api = {
         cond.hasActiveClosure ? "An active closure affects part of the corridor." : null,
         cond.hasUnverifiedHazard ? "An unverified landslide is reported near the route." : null,
       ].filter(Boolean) as string[],
-      source: "mock-routing-adapter (Valhalla not connected)",
+      source,
       calculatedAt: new Date().toISOString(),
       roadConditionSnapshotId: snapshotId,
     };

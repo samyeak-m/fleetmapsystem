@@ -1,47 +1,61 @@
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowRight, Coins, Route, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/common/container";
-import { Eyebrow } from "@/components/common/misc";
+import { SectionHeading } from "@/components/common/section-heading";
 import { Button } from "@/components/ui/button";
-import {
-  ClipboardList,
-  MapPinned,
-  PackageCheck,
-  Route,
-  ShieldCheck,
-  Truck,
-  Coins,
-  ArrowRight,
-} from "lucide-react";
 
 export function LogisticsIntelligence() {
   const features = [
-    { icon: Route, title: "Road-aware routing", body: "Routes consider road classification, surface and reported conditions across the valley — not just straight-line distance." },
-    { icon: ShieldCheck, title: "Vehicle suitability", body: "Every option is checked for payload, dimensions and road limits. Unknown values are flagged for review, never assumed safe." },
-    { icon: Coins, title: "Transparent cost", body: "See each component — fuel, labour, tolls, overhead and margin — with the rate versions used, before you commit." },
+    {
+      icon: Route,
+      title: "Road-aware routing",
+      body: "Routes account for road class, surface and reported conditions across the valley, not straight-line distance.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Vehicle suitability",
+      body: "Each vehicle is checked against payload, size and road limits. Anything we can't verify is flagged for review, never assumed safe.",
+    },
+    {
+      icon: Coins,
+      title: "Transparent cost",
+      body: "Fuel, labour, tolls, overhead and margin are listed line by line, with the rate versions used, before you commit.",
+    },
   ];
   return (
-    <section className="section">
-      <Container>
-        <div className="max-w-2xl">
-          <Eyebrow>Logistics intelligence</Eyebrow>
-          <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">
+    <section className="section bg-graphite text-white">
+      <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl sm:aspect-[4/3] lg:aspect-[4/5]">
+          <Image
+            src="/images/nepal-truck.jpg"
+            alt="A painted Nepali goods truck on a roadside in Nepal"
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div>
+          <h2 className="font-display text-4xl font-bold leading-[0.95] sm:text-6xl">
             Delivery you can measure, not guess
           </h2>
-          <p className="mt-3 text-muted-foreground">
-            The platform compares delivery options using real geography, vehicle specifications and
-            changing road conditions — so you choose with evidence.
+          <p className="mt-5 max-w-[52ch] text-lg text-white/70">
+            Hill roads, narrow lanes and monsoon washouts decide which truck gets through. The platform
+            compares options using real geography, vehicle specs and current road reports.
           </p>
-        </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {features.map((f) => (
-            <div key={f.title} className="rounded-lg border border-border bg-card p-6 shadow-xs">
-              <span className="flex size-11 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <f.icon className="size-5" />
-              </span>
-              <h3 className="mt-4 font-display text-base font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{f.body}</p>
-            </div>
-          ))}
+          <ul className="mt-10 divide-y divide-white/10 border-y border-white/10">
+            {features.map((f) => (
+              <li key={f.title} className="flex gap-5 py-6">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <f.icon className="size-5" />
+                </span>
+                <div>
+                  <h3 className="font-display text-2xl font-bold">{f.title}</h3>
+                  <p className="mt-1.5 text-white/65">{f.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </Container>
     </section>
@@ -50,63 +64,96 @@ export function LogisticsIntelligence() {
 
 export function HowItWorks() {
   const steps = [
-    { icon: ClipboardList, title: "Find & compare", body: "Search materials and machinery, compare suppliers and prices." },
-    { icon: MapPinned, title: "Set destination", body: "Pick your site on the map and view the real pickup warehouse." },
-    { icon: Truck, title: "Calculate delivery", body: "Compare vehicles, routes and suitability with a transparent cost." },
-    { icon: PackageCheck, title: "Order & track", body: "Request a quotation, confirm the order and track the delivery." },
+    { title: "Find and compare", body: "Search materials and machinery, and compare suppliers and prices." },
+    { title: "Set your site", body: "Drop a pin on the map and see the warehouse your order ships from." },
+    { title: "Pick a vehicle", body: "Compare vehicles, routes and suitability, each with a full cost breakdown." },
+    { title: "Order and track", body: "Request a quotation, confirm the order and follow the delivery." },
   ];
   return (
-    <section className="section bg-graphite text-graphite-foreground">
+    <section className="section bg-card">
       <Container>
-        <Eyebrow className="text-primary">How it works</Eyebrow>
-        <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">From search to site</h2>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHeading
+          title="From search to site in four stops"
+          body="One flow, from finding the material to seeing it arrive at your site."
+        />
+        <ol className="relative mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          <span
+            aria-hidden
+            className="absolute left-4 right-0 top-4 hidden border-t-2 border-dashed border-primary/40 lg:block"
+          />
           {steps.map((s, i) => (
-            <div key={s.title} className="relative">
-              <span className="font-mono text-sm text-primary/70">0{i + 1}</span>
-              <span className="mt-3 flex size-11 items-center justify-center rounded-md bg-steel text-primary">
-                <s.icon className="size-5" />
+            <li key={s.title} className="relative">
+              <span className="relative flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground ring-8 ring-card">
+                {i + 1}
               </span>
-              <h3 className="mt-4 font-display text-base font-semibold">{s.title}</h3>
-              <p className="mt-2 text-sm text-graphite-foreground/65">{s.body}</p>
-            </div>
+              <h3 className="mt-5 font-display text-2xl font-bold">{s.title}</h3>
+              <p className="mt-2 max-w-[32ch] text-muted-foreground">{s.body}</p>
+            </li>
           ))}
-        </div>
+        </ol>
+        <SignUpPanels />
       </Container>
     </section>
   );
 }
 
-export function RegistrationCtas() {
+function PhotoPanel({
+  image,
+  alt,
+  title,
+  body,
+  children,
+}: {
+  image: string;
+  alt: string;
+  title: string;
+  body: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="section">
-      <Container className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col rounded-xl border border-border bg-card p-8 shadow-xs">
-          <h3 className="font-display text-xl font-bold">Buy with confidence</h3>
-          <p className="mt-2 flex-1 text-sm text-muted-foreground">
-            Compare suppliers and get measurable delivery estimates for your site. Free to create a
-            buyer account.
-          </p>
-          <Button className="mt-6 w-fit" asChild>
-            <Link href="/register?as=buyer">Create buyer account <ArrowRight className="size-4" /></Link>
+    <div className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl p-8 text-white sm:p-10">
+      <Image src={image} alt={alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="-z-10 object-cover" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-t from-[rgb(15_20_25/0.92)] via-[rgb(15_20_25/0.55)] to-[rgb(15_20_25/0.1)]" />
+      <h3 className="font-display text-4xl font-bold leading-none">{title}</h3>
+      <p className="mt-3 max-w-[42ch] text-white/75">{body}</p>
+      <div className="mt-7 flex flex-wrap gap-3">{children}</div>
+    </div>
+  );
+}
+
+function SignUpPanels() {
+  return (
+    <div className="mt-16 grid gap-4 md:grid-cols-2">
+        <PhotoPanel
+          image="/images/kathmandu-site.jpg"
+          alt="A multi-storey building under construction in Kathmandu"
+          title="Building something?"
+          body="Compare suppliers and get a delivery estimate for your exact site. Buyer accounts are free."
+        >
+          <Button size="lg" asChild>
+            <Link href="/register?as=buyer">
+              Create buyer account <ArrowRight className="size-4" />
+            </Link>
           </Button>
-        </div>
-        <div className="flex flex-col rounded-xl border border-primary/30 bg-primary/5 p-8 shadow-xs">
-          <h3 className="font-display text-xl font-bold">Sell or move materials</h3>
-          <p className="mt-2 flex-1 text-sm text-muted-foreground">
-            List products, manage inventory and warehouses, or offer transport and earn delivery
-            work across the valley.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button variant="outline" asChild>
-              <Link href="/register?as=supplier">Join as supplier</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/register?as=transport">Join as transporter</Link>
-            </Button>
-          </div>
-        </div>
-      </Container>
-    </section>
+        </PhotoPanel>
+        <PhotoPanel
+          image="/images/loading-bricks.jpg"
+          alt="A forklift loading pallets of bricks onto a truck"
+          title="Supplying or hauling?"
+          body="List products and warehouses, or add your fleet and pick up delivery work across the valley."
+        >
+          <Button size="lg" variant="secondary" asChild>
+            <Link href="/register?as=supplier">Join as supplier</Link>
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            asChild
+            className="border-white/35 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+          >
+            <Link href="/register?as=transport">Join as transporter</Link>
+          </Button>
+        </PhotoPanel>
+    </div>
   );
 }

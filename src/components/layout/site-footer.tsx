@@ -45,7 +45,7 @@ export function SiteFooter() {
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>
-            <h4 className="font-display text-sm font-semibold">{col.title}</h4>
+            <h4 className="text-sm font-semibold">{col.title}</h4>
             <ul className="mt-4 space-y-2.5">
               {col.links.map((l) => (
                 <li key={l.href + l.label}>

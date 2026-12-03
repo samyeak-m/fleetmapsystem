@@ -152,7 +152,7 @@ export function MarketplaceBrowser() {
           </div>
         ) : data && data.items.length ? (
           <div className={cn("mt-5 grid gap-4", view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1")}>
-            {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
+            {data.items.map((p, i) => <ProductCard key={p.id} product={p} preload={i < 3} />)}
           </div>
         ) : (
           <EmptyState className="mt-5" icon={<Search />} title="No products match" description="Try removing a filter or searching a broader term." action={hasFilters ? <Button variant="outline" size="sm" onClick={clearAll}>Clear filters</Button> : undefined} />

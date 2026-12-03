@@ -126,6 +126,9 @@
 }
 
 @theme inline {
+  --shadow-lift: 0 1px 2px rgb(48 38 28 / 0.06), 0 8px 16px -8px rgb(48 38 28 / 0.12), 0 22px 32px -16px rgb(48 38 28 / 0.22);
+  --shadow-float: 0 1px 2px rgb(48 38 28 / 0.05), 0 4px 12px -4px rgb(48 38 28 / 0.1);
+  --shadow-float-hover: 0 1px 2px rgb(48 38 28 / 0.06), 0 10px 24px -10px rgb(48 38 28 / 0.22);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -211,10 +214,16 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3, h4, .font-display {
+  h1, h2, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.005em;
   }
+  /* Tailwind v4 preflight resets buttons to cursor: default */
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="option"],
+  [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], select, summary, label[for] {
+    cursor: pointer;
+  }
+  :disabled, [aria-disabled="true"] { cursor: not-allowed; }
   html, body { scrollbar-width: none; }
   html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   /* Technical figures — amounts, distances, IDs */
@@ -244,9 +253,10 @@
   .hover-lift:hover { transform: translateY(-3px); }
 }
 
-/* Industrial section rhythm */
-.section { padding-block: clamp(3.5rem, 7vw, 6.5rem); }
-.container-x { max-width: 1320px; margin-inline: auto; padding-inline: clamp(1.25rem, 5vw, 4rem); }
+@layer components {
+  .section { padding-block: clamp(3.5rem, 7vw, 6.5rem); }
+  .container-x { max-width: 1320px; margin-inline: auto; padding-inline: clamp(1.25rem, 5vw, 4rem); }
+}
 
 /* MapLibre fits the surface, not its own canvas chrome */
 .maplibregl-map { font-family: var(--font-sans); }

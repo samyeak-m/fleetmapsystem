@@ -2,6 +2,9 @@
 import * as React from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { createRoot } from "react-dom/client";
+import { Construction, Flag, Mountain, TriangleAlert, Truck, Warehouse, Waves, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { LatLng } from "@/types";
 
 // Turbopack can't resolve maplibre's inline worker URL; serve the self-contained worker from /public.
@@ -26,16 +29,19 @@ const OSM_STYLE: maplibregl.StyleSpecification = {
   ],
 };
 
-const CONDITION_COLOR: Record<string, string> = {
-  good: "#287c61",
-  fair: "#9aa14a",
-  poor: "#c58a32",
-  very_poor: "#c58a32",
-  under_construction: "#c54d43",
-  landslide: "#c54d43",
-  flooded: "#35607d",
-  default: "#6b7a86",
+const CONDITION: Record<string, { color: string; label: string; icon?: LucideIcon }> = {
+  good: { color: "#287c61", label: "Good road" },
+  fair: { color: "#9aa14a", label: "Fair road" },
+  poor: { color: "#c58a32", label: "Poor surface", icon: TriangleAlert },
+  very_poor: { color: "#c58a32", label: "Very poor surface", icon: TriangleAlert },
+  under_construction: { color: "#c54d43", label: "Roadworks or closure", icon: Construction },
+  landslide: { color: "#c54d43", label: "Landslide reported", icon: Mountain },
+  flooded: { color: "#35607d", label: "Flooded", icon: Waves },
 };
+const DEFAULT_ROAD = { color: "#6b7a86", label: "Unrated road" };
+const ROUTE_COLOR = "#e87532";
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STATE_NOTE: Record<string, string> = { active_closure: "active closure", unverified: "unverified report" };
 
 export interface MapMarker {
   id: string;
@@ -53,15 +59,49 @@ export interface MapCanvasProps {
   roads?: GeoJSON.FeatureCollection | null;
   showRoads?: boolean;
   onPick?: (p: LatLng) => void;
+  /** Fly the camera here whenever it changes. */
+  focus?: LatLng | null;
   className?: string;
 }
 
-const MARKER_COLOR: Record<MapMarker["kind"], string> = {
-  warehouse: "#34434d",
-  pickup: "#287c61",
-  destination: "#e87532",
-  vehicle: "#35607d",
+const MARKER: Record<MapMarker["kind"], { color: string; label: string; icon: LucideIcon }> = {
+  warehouse: { color: "#34434d", label: "Warehouse", icon: Warehouse },
+  pickup: { color: "#287c61", label: "Pickup warehouse", icon: Warehouse },
+  destination: { color: "#e87532", label: "Delivery site", icon: Flag },
+  vehicle: { color: "#35607d", label: "Vehicle", icon: Truck },
 };
+
+const BADGE = { md: ["size-8", "size-4"], sm: ["size-6", "size-3.5"], xs: ["size-5 border", "size-3"] } as const;
+
+function IconBadge({ icon: Icon, color, size = "md", square }: { icon: LucideIcon; color: string; size?: keyof typeof BADGE; square?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center border-2 border-white text-white shadow-[0_2px_6px_rgb(0_0_0/0.35)]",
+        square ? "rounded-md" : "rounded-full",
+        BADGE[size][0],
+      )}
+      style={{ background: color }}
+    >
+      <Icon className={BADGE[size][1]} strokeWidth={2.25} />
+    </span>
+  );
+}
+
+function mountMarker(map: maplibregl.Map, lng: number, lat: number, label: string, node: React.ReactNode) {
+  const el = document.createElement("div");
+  el.style.cursor = "pointer";
+  const root = createRoot(el);
+  root.render(node);
+  const marker = new maplibregl.Marker({ element: el })
+    .setLngLat([lng, lat])
+    .setPopup(new maplibregl.Popup({ offset: 18, closeButton: false }).setText(label))
+    .addTo(map);
+  return () => {
+    marker.remove();
+    setTimeout(() => root.unmount());
+  };
+}
 
 export function MapCanvas({
   center = { lat: 27.6935, lng: 85.321 },
@@ -71,11 +111,11 @@ export function MapCanvas({
   roads = null,
   showRoads = true,
   onPick,
+  focus = null,
   className,
 }: MapCanvasProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const mapRef = React.useRef<maplibregl.Map | null>(null);
-  const markerObjs = React.useRef<maplibregl.Marker[]>([]);
   const [ready, setReady] = React.useState(false);
   const onPickRef = React.useRef(onPick);
   React.useEffect(() => {
@@ -106,8 +146,8 @@ export function MapCanvas({
           "line-color": [
             "match",
             ["get", "condition"],
-            ...Object.entries(CONDITION_COLOR).flatMap(([k, v]) => (k === "default" ? [] : [k, v])),
-            CONDITION_COLOR.default,
+            ...Object.entries(CONDITION).flatMap(([k, v]) => [k, v.color]),
+            DEFAULT_ROAD.color,
           ] as unknown as maplibregl.ExpressionSpecification,
         },
       });
@@ -117,7 +157,7 @@ export function MapCanvas({
         type: "line",
         source: "route",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#e87532", "line-width": 5 },
+        paint: { "line-color": ROUTE_COLOR, "line-width": 5 },
       });
       setReady(true);
     });
@@ -131,6 +171,16 @@ export function MapCanvas({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready) map.getCanvas().style.cursor = onPick ? "crosshair" : "";
+  }, [onPick, ready]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready && focus) map.flyTo({ center: [focus.lng, focus.lat], zoom: 15, duration: reduceMotion() ? 0 : 900 });
+  }, [focus, ready]);
 
   // roads layer
   React.useEffect(() => {
@@ -152,11 +202,12 @@ export function MapCanvas({
       return;
     }
     const coords = route.coordinates;
-    const reduce =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    if (reduce) {
+    const b = coords.reduce(
+      (acc, c) => acc.extend(c as [number, number]),
+      new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
+    );
+    map.fitBounds(b, { padding: 70, maxZoom: 14, duration: reduceMotion() ? 0 : 500 });
+    if (reduceMotion()) {
       src.setData({ type: "Feature", geometry: route, properties: {} });
     } else {
       const start = performance.now();
@@ -175,28 +226,70 @@ export function MapCanvas({
       raf = requestAnimationFrame(tick);
       return () => cancelAnimationFrame(raf);
     }
-
-    const b = coords.reduce(
-      (acc, c) => acc.extend(c as [number, number]),
-      new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
-    );
-    map.fitBounds(b, { padding: 70, maxZoom: 14, duration: 500 });
   }, [route, ready]);
 
   // markers
   React.useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    markerObjs.current.forEach((m) => m.remove());
-    markerObjs.current = markers.map((mk) => {
-      const el = document.createElement("div");
-      el.style.cssText = `width:16px;height:16px;border-radius:9999px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:${MARKER_COLOR[mk.kind]};cursor:pointer`;
-      return new maplibregl.Marker({ element: el })
-        .setLngLat([mk.lng, mk.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14, closeButton: false }).setText(mk.label))
-        .addTo(map);
-    });
+    const removers = markers.map((mk) =>
+      mountMarker(map, mk.lng, mk.lat, mk.label, <IconBadge icon={MARKER[mk.kind].icon} color={MARKER[mk.kind].color} />),
+    );
+    return () => removers.forEach((r) => r());
   }, [markers, ready]);
 
-  return <div ref={ref} className={className} style={{ width: "100%", height: "100%" }} />;
+  // hazard icons at the middle of each flagged road
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !showRoads || !roads) return;
+    const removers = roads.features.flatMap((f) => {
+      const c = CONDITION[f.properties?.condition];
+      if (!c?.icon || f.geometry.type !== "LineString") return [];
+      const [lng, lat] = f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)];
+      const note = STATE_NOTE[f.properties?.state];
+      const label = `${f.properties?.name}: ${c.label.toLowerCase()}${note ? `, ${note}` : ""}`;
+      return [mountMarker(map, lng, lat, label, <IconBadge icon={c.icon} color={c.color} size="sm" square />)];
+    });
+    return () => removers.forEach((r) => r());
+  }, [roads, showRoads, ready]);
+
+  const markerKinds = [...new Set(markers.map((m) => m.kind))];
+  const conditions =
+    showRoads && roads ? [...new Set(roads.features.map((f) => String(f.properties?.condition)))] : [];
+  const hasRoute = !!route && route.coordinates.length > 1;
+
+  return (
+    <div className={cn("flex flex-col", className)}>
+      <div ref={ref} className="min-h-0 flex-1" />
+      {markerKinds.length || conditions.length || hasRoute ? (
+        <ul aria-label="Map legend" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+          {markerKinds.map((k) => (
+            <li key={k} className="flex items-center gap-1.5">
+              <IconBadge icon={MARKER[k].icon} color={MARKER[k].color} size="xs" />
+              {MARKER[k].label}
+            </li>
+          ))}
+          {hasRoute ? (
+            <li className="flex items-center gap-1.5">
+              <span className="h-1.5 w-5 rounded-full" style={{ background: ROUTE_COLOR }} />
+              Delivery route
+            </li>
+          ) : null}
+          {conditions.map((k) => {
+            const c = CONDITION[k] ?? DEFAULT_ROAD;
+            return (
+              <li key={k} className="flex items-center gap-1.5">
+                {"icon" in c && c.icon ? (
+                  <IconBadge icon={c.icon} color={c.color} size="xs" square />
+                ) : (
+                  <span className="h-1 w-5 rounded-full" style={{ background: c.color }} />
+                )}
+                {c.label}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
 }

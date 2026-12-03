@@ -1,5 +1,5 @@
 "use client";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, keepPreviousData } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { DeliveryRequest, ProductQuery } from "@/lib/api/types";
 
@@ -24,7 +24,7 @@ export const useCategories = () =>
   useQuery({ queryKey: qk.categories, queryFn: () => api.listCategories() });
 
 export const useProducts = (q: ProductQuery) =>
-  useQuery({ queryKey: qk.products(q), queryFn: () => api.listProducts(q) });
+  useQuery({ queryKey: qk.products(q), queryFn: () => api.listProducts(q), placeholderData: keepPreviousData });
 
 export const useProduct = (slug: string) =>
   useQuery({ queryKey: qk.product(slug), queryFn: () => api.getProductBySlug(slug) });

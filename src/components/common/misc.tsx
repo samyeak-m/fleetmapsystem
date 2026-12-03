@@ -65,7 +65,7 @@ export function EmptyState({
           {icon}
         </span>
       ) : null}
-      <p className="font-display text-base font-semibold">{title}</p>
+      <p className="text-base font-semibold">{title}</p>
       {description ? (
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
       ) : null}

@@ -6,7 +6,6 @@ import { ChevronsLeft, LogOut, Menu, PanelLeft, Repeat } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -172,10 +171,9 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             </SheetContent>
           </Sheet>
 
-          <h1 className="truncate font-display text-base font-semibold">{title}</h1>
+          <h1 className="truncate font-sans text-base font-semibold">{title}</h1>
           <div className="ml-auto flex items-center gap-2">
             <RoleSwitcher />
-            <ThemeToggle />
           </div>
         </header>
 

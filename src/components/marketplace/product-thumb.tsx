@@ -38,7 +38,7 @@ export function ProductThumb({
           fill
           sizes={sizes}
           preload={preload}
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
         />
         {badge}
       </div>

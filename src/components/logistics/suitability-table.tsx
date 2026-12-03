@@ -1,7 +1,6 @@
 import { CheckCircle2, CircleHelp, TriangleAlert, XCircle } from "lucide-react";
 import type { CheckStatus, SuitabilityResult } from "@/types";
 import { cn } from "@/lib/utils";
-import { VerdictBadge } from "@/components/common/status-badge";
 import { formatDateTime } from "@/lib/formatting";
 
 const ICON: Record<CheckStatus, { icon: typeof CheckCircle2; className: string; word: string }> = {
@@ -13,35 +12,29 @@ const ICON: Record<CheckStatus, { icon: typeof CheckCircle2; className: string; 
 
 export function SuitabilityTable({ result }: { result: SuitabilityResult }) {
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Vehicle suitability
-        </span>
-        <VerdictBadge verdict={result.verdict} />
-      </div>
-      <ul className="divide-y divide-border rounded-md border border-border">
+    <section className="@container">
+      <h3 className="mb-2.5 text-sm font-semibold">Vehicle suitability</h3>
+      <ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3">
         {result.checks.map((c) => {
           const meta = ICON[c.status];
           const Icon = meta.icon;
           return (
-            <li key={c.key} className="flex items-start gap-3 px-3 py-2.5">
+            <li key={c.key} className="flex gap-2.5 rounded-lg bg-card p-3 ring-1 ring-border">
               <Icon className={cn("mt-0.5 size-4 shrink-0", meta.className)} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium">{c.label}</span>
-                  <span className={cn("text-xs font-semibold", meta.className)}>{meta.word}</span>
+                  <span className={cn("shrink-0 text-xs font-semibold", meta.className)}>{meta.word}</span>
                 </div>
-                <p className="text-xs text-muted-foreground">{c.explanation}</p>
+                <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{c.explanation}</p>
               </div>
             </li>
           );
         })}
       </ul>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Unknown values are not treated as safe. Rules {result.rulesVersion} · evaluated{" "}
-        {formatDateTime(result.evaluatedAt)}.
+        Unknown values are not treated as safe. Rules {result.rulesVersion}, evaluated {formatDateTime(result.evaluatedAt)}.
       </p>
-    </div>
+    </section>
   );
 }

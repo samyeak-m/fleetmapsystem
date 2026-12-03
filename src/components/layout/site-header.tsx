@@ -6,7 +6,6 @@ import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
 const LINKS = [
@@ -31,29 +30,33 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "group/header sticky top-0 z-40 transition-[background-color,border-color] duration-300",
+        "sticky top-0 z-40 transition-[background-color,box-shadow] duration-300",
         overHero
-          ? "border-b border-transparent bg-transparent text-white"
-          : "border-b border-border bg-background/90 backdrop-blur-md",
+          ? "bg-transparent text-white"
+          : "bg-background/90 shadow-[0_1px_0_0_var(--color-border)] backdrop-blur-md",
       )}
     >
       <div className="container-x flex h-16 items-center justify-between gap-4">
         <Logo tone={overHero ? "light" : "default"} />
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-2 md:flex">
           {LINKS.map((l) => {
             const active = pathname === l.href || pathname.startsWith(l.href + "/");
             return (
               <Link
                 key={l.href}
                 href={l.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "relative px-3 py-2 text-[15px] font-medium transition-colors duration-200",
+                  "after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 after:ease-out",
+                  "hover:after:scale-x-100 focus-visible:after:scale-x-100",
+                  active && "after:scale-x-100",
                   overHero
-                    ? "text-white/80 hover:bg-white/10 hover:text-white"
+                    ? "text-white/80 hover:text-white"
                     : active
-                      ? "bg-accent text-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {l.label}
@@ -63,7 +66,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <ThemeToggle className={cn(overHero && "text-white hover:bg-white/10 hover:text-white")} />
           <Button variant="ghost" size="sm" asChild className={cn(overHero && "text-white hover:bg-white/10 hover:text-white")}>
             <Link href="/login">Sign in</Link>
           </Button>
@@ -73,7 +75,6 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
-          <ThemeToggle className={cn(overHero && "text-white hover:bg-white/10 hover:text-white")} />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button

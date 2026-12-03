@@ -41,6 +41,8 @@ export interface Supplier {
   categories: string[];
   productCount: number;
   about?: string;
+  image?: string;
+  logo?: string;
 }
 
 export interface SpecRow {

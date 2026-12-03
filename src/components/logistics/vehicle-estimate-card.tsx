@@ -24,18 +24,19 @@ export function VehicleEstimateCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border bg-card shadow-xs transition-colors",
+        "overflow-hidden rounded-xl border bg-card shadow-xs transition-colors",
         blocked ? "border-destructive/30" : "border-border",
       )}
     >
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/30"
       >
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-sm font-semibold">{estimate.vehicleLabel}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-sm font-semibold">{estimate.vehicleLabel}</span>
             <VerdictBadge verdict={estimate.suitability.verdict} />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
@@ -62,24 +63,20 @@ export function VehicleEstimateCard({
       </button>
 
       {open ? (
-        <div className="grid gap-5 border-t border-border bg-muted/20 p-4 md:grid-cols-2">
+        <div className="grid gap-5 border-t border-border bg-muted/20 p-5">
           <SuitabilityTable result={estimate.suitability} />
-          <div className="flex flex-col gap-4">
-            <CostBreakdown
-              components={estimate.components}
-              total={estimate.total}
-              snapshot={estimate.snapshot}
-            />
-            {onRequestQuotation ? (
-              <Button
-                className="w-full"
-                disabled={blocked}
-                onClick={() => onRequestQuotation(estimate)}
-              >
-                {blocked ? "Not available for this route" : "Request quotation"}
-              </Button>
-            ) : null}
-          </div>
+          <CostBreakdown
+            components={estimate.components}
+            total={estimate.total}
+            snapshot={estimate.snapshot}
+            action={
+              onRequestQuotation ? (
+                <Button className="h-10 px-5" disabled={blocked} onClick={() => onRequestQuotation(estimate)}>
+                  {blocked ? "Not available for this route" : "Request quotation"}
+                </Button>
+              ) : null
+            }
+          />
         </div>
       ) : null}
     </div>

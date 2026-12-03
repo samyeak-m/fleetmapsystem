@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BadgeCheck, MapPin, Package, Star } from "lucide-react";
 import { useSupplier } from "@/lib/api/hooks";
 import { ProductCard } from "@/components/marketplace/product-card";
+import { SupplierLogo } from "@/components/marketplace/supplier-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/misc";
@@ -25,9 +26,7 @@ export function SupplierProfile({ slug }: { slug: string }) {
   return (
     <div>
       <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-xs sm:flex-row sm:items-center">
-        <span className="flex size-16 items-center justify-center rounded-lg bg-graphite font-display text-2xl font-semibold text-primary">
-          {supplier.name.split(" ").slice(0, 2).map((w) => w[0]).join("")}
-        </span>
+        <SupplierLogo supplier={supplier} className="size-16 text-2xl ring-1 ring-border" />
         <div className="flex-1">
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
             {supplier.name}
