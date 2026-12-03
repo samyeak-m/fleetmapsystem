@@ -1,5 +1,6 @@
 "use client";
 import { PageHeader } from "@/components/layout/page-header";
+import { AddWarehouseDialog } from "@/features/create/create-dialogs";
 import { Card, CardContent } from "@/components/ui/card";
 import { MapCanvas, type MapMarker } from "@/components/maps/map";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +14,7 @@ export default function SupplierWarehousesPage() {
 
   return (
     <div>
-      <PageHeader title="Warehouses" description="Your pickup locations. Delivery routes start from here." />
+      <PageHeader title="Warehouses" description="Your pickup locations. Delivery routes start from here." action={<AddWarehouseDialog />} />
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="h-[420px] overflow-hidden rounded-lg border border-border shadow-xs">
           <MapCanvas center={VALLEY_CENTER} zoom={11.5} markers={markers} className="size-full" />

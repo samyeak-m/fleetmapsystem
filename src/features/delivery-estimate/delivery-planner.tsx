@@ -5,7 +5,7 @@ import { LocateFixed, MapPin, Route, TriangleAlert, Truck, Warehouse as Warehous
 import type { DeliveryEstimate, LatLng, Product } from "@/types";
 import { MapCanvas, type MapMarker } from "@/components/maps/map";
 import { placeName, roadNetwork, VALLEY_CENTER } from "@/mocks/geo";
-import { useProducts, useWarehouses, useCalculateDelivery } from "@/lib/api/hooks";
+import { useProducts, useSettings, useWarehouses, useCalculateDelivery } from "@/lib/api/hooks";
 import { estimateCargo } from "@/lib/logistics/cargo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +35,9 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
   const [destination, setDestination] = React.useState<(LatLng & { label: string }) | null>(null);
   const [located, setLocated] = React.useState<LatLng | null>(null);
   const [locating, setLocating] = React.useState(false);
-  const [returnTrip, setReturnTrip] = React.useState(true);
+  const { data: settings } = useSettings();
+  const [returnChoice, setReturnTrip] = React.useState<boolean | null>(null);
+  const returnTrip = returnChoice ?? settings?.returnTripDefault ?? true;
   const [roadsChoice, setRoadsChoice] = React.useState<boolean | null>(null);
 
   const product = fixedProduct ?? products.find((p) => p.id === productId);

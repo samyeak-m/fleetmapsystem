@@ -1,10 +1,5 @@
-import { PageHeader, ComingNext } from "@/components/layout/page-header";
+import { DispatchBoard } from "@/features/dispatch/dispatch-board";
 
-export default function Page() {
-  return (
-    <div>
-      <PageHeader title="Assignments" />
-      <ComingNext title="Assignments" />
-    </div>
-  );
+export default function DispatcherAssignmentsPage() {
+  return <DispatchBoard title="Assignments" description="Match confirmed orders to available vehicles." />;
 }

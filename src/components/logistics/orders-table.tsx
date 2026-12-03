@@ -1,16 +1,15 @@
 import type { Order } from "@/types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { OrderStatusBadge } from "@/components/common/status-badge";
-import { formatNPR, formatDate, unitLabel } from "@/lib/formatting";
+import { formatNPR, formatDate, formatNumber, unitLabel } from "@/lib/formatting";
 
-export function OrdersTable({ orders }: { orders: Order[] }) {
+export function OrdersTable({ orders, limit }: { orders: Order[]; limit?: number }) {
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Order</TableHead>
           <TableHead>Product</TableHead>
-          <TableHead>Supplier</TableHead>
           <TableHead>Quantity</TableHead>
           <TableHead>Destination</TableHead>
           <TableHead>Created</TableHead>
@@ -19,16 +18,20 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {orders.map((o) => (
+        {orders.slice(0, limit).map((o) => (
           <TableRow key={o.id}>
-            <TableCell className="font-mono text-xs">{o.code}</TableCell>
-            <TableCell className="font-medium">{o.productName}</TableCell>
-            <TableCell className="text-muted-foreground">{o.supplierName}</TableCell>
-            <TableCell>{o.quantity} {unitLabel(o.unit)}</TableCell>
+            <TableCell className="font-mono text-xs text-muted-foreground">{o.code}</TableCell>
+            <TableCell>
+              <span className="block font-medium">{o.productName}</span>
+              <span className="block text-xs text-muted-foreground">{o.supplierName}</span>
+            </TableCell>
+            <TableCell className="tabular-nums">{formatNumber(o.quantity)} {unitLabel(o.unit)}</TableCell>
             <TableCell>{o.destinationDistrict}</TableCell>
             <TableCell className="text-muted-foreground">{formatDate(o.createdAt)}</TableCell>
             <TableCell><OrderStatusBadge status={o.status} /></TableCell>
-            <TableCell className="text-right font-mono">{o.total == null ? "—" : formatNPR(o.total)}</TableCell>
+            <TableCell className="text-right font-mono font-medium">
+              {o.total == null ? <span className="font-sans font-normal text-muted-foreground">Awaiting quote</span> : formatNPR(o.total)}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

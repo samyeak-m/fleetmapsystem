@@ -7,6 +7,7 @@ export function CostBreakdown({
   total,
   snapshot,
   action,
+  totalLabel = "Total delivery estimate",
 }: {
   components: CostComponent[];
   total: number;
@@ -16,6 +17,7 @@ export function CostBreakdown({
     calculatedAt: string;
   };
   action?: ReactNode;
+  totalLabel?: string;
 }) {
   return (
     <section className="@container">
@@ -27,13 +29,13 @@ export function CostBreakdown({
               <span className="text-sm">{c.label}</span>
               {c.note ? <p className="text-[11px] text-muted-foreground">{c.note}</p> : null}
             </div>
-            <span className="font-mono text-sm tabular">{formatNPR(c.amount)}</span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-sm tabular">{formatNPR(c.amount)}</span>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-4 py-3">
         <div>
-          <span className="block text-xs text-muted-foreground">Total delivery estimate</span>
+          <span className="block text-xs text-muted-foreground">{totalLabel}</span>
           <span className="font-mono text-lg font-semibold">{formatNPR(total)}</span>
         </div>
         {action}

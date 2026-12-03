@@ -80,8 +80,14 @@ export function freshnessLabel(iso: string | null | undefined): {
   return { text: `updated ${days} d ago`, stale: true };
 }
 
-export function titleCaseFromSnake(s: string): string {
-  return s
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+export function sentenceFromSnake(s: string): string {
+  const t = s.replace(/[_-]+/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+const COMPACT = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Lakh/crore compact form: 4,02,000 → 4L, 1,20,00,000 → 1.2Cr. */
+export function formatCompact(n: number): string {
+  return COMPACT.format(n);
 }

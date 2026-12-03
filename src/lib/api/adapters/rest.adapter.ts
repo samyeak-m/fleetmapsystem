@@ -1,6 +1,7 @@
 import type { Api, DeliveryRequest, ProductQuery } from "@/lib/api/types";
 import { request } from "@/lib/api/http-client";
 import type {
+  Driver,
   Category,
   DeliveryEstimate,
   Order,
@@ -13,6 +14,9 @@ import type {
   Supplier,
   Vehicle,
   Warehouse,
+  Overview,
+  PlatformUser,
+  PlatformSettings,
 } from "@/types";
 
 /** Real-backend adapter. Hits the Express `/api/v1` contracts from project.txt.
@@ -57,4 +61,43 @@ export const restAdapter: Api = {
   getOrder: (code) => request<Order | null>(`/orders/${code}`),
   listQuotations: () => request<Quotation[]>("/quotations"),
   getQuotation: (code) => request<Quotation | null>(`/quotations/${code}`),
+
+  getOverview: (role) => request<Overview>("/overview", { query: { role } }),
+  listUsers: () => request<PlatformUser[]>("/users"),
+
+  createUser: (input) => request<PlatformUser>("/users", { method: "POST", body: JSON.stringify(input) }),
+  createProduct: (input) => request<Product>("/products", { method: "POST", body: JSON.stringify(input) }),
+  createWarehouse: (input) => request<Warehouse>("/warehouses", { method: "POST", body: JSON.stringify(input) }),
+  createVehicle: (input) => request<Vehicle>("/vehicles", { method: "POST", body: JSON.stringify(input) }),
+  createRoadReport: (input) =>
+    request<RoadConditionReport>("/roads/conditions", { method: "POST", body: JSON.stringify(input) }),
+  createEnquiry: (input) => request<Order>("/enquiries", { method: "POST", body: JSON.stringify(input) }),
+  createCategory: (input) => request<Category>("/categories", { method: "POST", body: JSON.stringify(input) }),
+  createSupplier: (input) => request<Supplier>("/suppliers", { method: "POST", body: JSON.stringify(input) }),
+  createRate: (input) => request<Rate>("/pricing/rates", { method: "POST", body: JSON.stringify(input) }),
+  createAssignment: (input) =>
+    request<Order>(`/orders/${input.orderId}/assignment`, {
+      method: "POST",
+      body: JSON.stringify({ vehicleId: input.vehicleId, driverId: input.driverId ?? null }),
+    }),
+  listDrivers: () => request<Driver[]>("/drivers"),
+  createDriver: (input) => request<Driver>("/drivers", { method: "POST", body: JSON.stringify(input) }),
+  updateAvailability: (input) =>
+    request<Vehicle>(`/vehicles/${input.vehicleId}/availability`, {
+      method: "PATCH",
+      body: JSON.stringify({ availability: input.availability }),
+    }),
+  sendQuotation: (input) =>
+    request<Quotation>(`/orders/${input.orderId}/quotations`, {
+      method: "POST",
+      body: JSON.stringify({ unitPrice: input.unitPrice, validDays: input.validDays }),
+    }),
+  updateStock: (input) =>
+    request<Product>(`/products/${input.productId}/availability`, {
+      method: "PATCH",
+      body: JSON.stringify({ availability: input.availability }),
+    }),
+
+  getSettings: () => request<PlatformSettings>("/settings"),
+  updateSettings: (input) => request<PlatformSettings>("/settings", { method: "PUT", body: JSON.stringify(input) }),
 };

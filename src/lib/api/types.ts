@@ -1,4 +1,9 @@
 import type {
+  AvailabilityUpdate,
+  NewQuotation,
+  StockUpdate,
+  Driver,
+  NewDriver,
   Category,
   DeliveryEstimate,
   LatLng,
@@ -12,6 +17,20 @@ import type {
   Supplier,
   Vehicle,
   Warehouse,
+  NewEnquiry,
+  NewProduct,
+  NewRoadReport,
+  NewUser,
+  NewVehicle,
+  NewWarehouse,
+  Overview,
+  PlatformUser,
+  Role,
+  NewAssignment,
+  NewCategory,
+  NewRate,
+  NewSupplier,
+  PlatformSettings,
 } from "@/types";
 import type { Cargo } from "@/lib/logistics/suitability";
 
@@ -63,4 +82,26 @@ export interface Api {
   getOrder(code: string): Promise<Order | null>;
   listQuotations(): Promise<Quotation[]>;
   getQuotation(code: string): Promise<Quotation | null>;
+
+  getOverview(role: Role): Promise<Overview>;
+  listUsers(): Promise<PlatformUser[]>;
+
+  createUser(input: NewUser): Promise<PlatformUser>;
+  createProduct(input: NewProduct): Promise<Product>;
+  createWarehouse(input: NewWarehouse): Promise<Warehouse>;
+  createVehicle(input: NewVehicle): Promise<Vehicle>;
+  createRoadReport(input: NewRoadReport): Promise<RoadConditionReport>;
+  createEnquiry(input: NewEnquiry): Promise<Order>;
+  createCategory(input: NewCategory): Promise<Category>;
+  createSupplier(input: NewSupplier): Promise<Supplier>;
+  createRate(input: NewRate): Promise<Rate>;
+  createAssignment(input: NewAssignment): Promise<Order>;
+  listDrivers(): Promise<Driver[]>;
+  createDriver(input: NewDriver): Promise<Driver>;
+  updateAvailability(input: AvailabilityUpdate): Promise<Vehicle>;
+  sendQuotation(input: NewQuotation): Promise<Quotation>;
+  updateStock(input: StockUpdate): Promise<Product>;
+
+  getSettings(): Promise<PlatformSettings>;
+  updateSettings(input: PlatformSettings): Promise<PlatformSettings>;
 }

@@ -1,7 +1,8 @@
 "use client";
-import { useQuery, useMutation, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { DeliveryRequest, ProductQuery } from "@/lib/api/types";
+import type { Role } from "@/types";
 
 export const qk = {
   categories: ["categories"] as const,
@@ -18,6 +19,10 @@ export const qk = {
   order: (code: string) => ["order", code] as const,
   quotations: ["quotations"] as const,
   quotation: (code: string) => ["quotation", code] as const,
+  overview: (role: Role) => ["overview", role] as const,
+  users: ["users"] as const,
+  drivers: ["drivers"] as const,
+  settings: ["settings"] as const,
 };
 
 export const useCategories = () =>
@@ -56,3 +61,37 @@ export const useQuotations = () =>
 
 export const useCalculateDelivery = () =>
   useMutation({ mutationFn: (req: DeliveryRequest) => api.calculateDelivery(req) });
+
+export const useOverview = (role: Role) =>
+  useQuery({ queryKey: qk.overview(role), queryFn: () => api.getOverview(role) });
+
+export const useUsers = () => useQuery({ queryKey: qk.users, queryFn: () => api.listUsers() });
+
+/** Every create refreshes its own list plus the dashboards that count it. */
+function useCreate<I, O>(fn: (input: I) => Promise<O>, keys: readonly (readonly string[])[]) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => Promise.all([...keys, ["overview"]].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  });
+}
+
+export const useCreateUser = () => useCreate(api.createUser, [qk.users]);
+export const useCreateProduct = () => useCreate(api.createProduct, [["products"], ["product"], qk.categories]);
+export const useCreateWarehouse = () => useCreate(api.createWarehouse, [qk.warehouses]);
+export const useCreateVehicle = () => useCreate(api.createVehicle, [qk.vehicles]);
+export const useCreateRoadReport = () => useCreate(api.createRoadReport, [qk.roadConditions]);
+export const useCreateEnquiry = () => useCreate(api.createEnquiry, [qk.orders]);
+export const useCreateCategory = () => useCreate(api.createCategory, [qk.categories]);
+export const useCreateSupplier = () => useCreate(api.createSupplier, [qk.suppliers]);
+export const useCreateRate = () => useCreate(api.createRate, [qk.rates]);
+export const useCreateAssignment = () => useCreate(api.createAssignment, [qk.orders, qk.vehicles, qk.drivers]);
+export const useDrivers = () => useQuery({ queryKey: qk.drivers, queryFn: () => api.listDrivers() });
+export const useCreateDriver = () => useCreate(api.createDriver, [qk.drivers]);
+export const useUpdateAvailability = () => useCreate(api.updateAvailability, [qk.vehicles]);
+export const useSendQuotation = () => useCreate(api.sendQuotation, [qk.orders, qk.quotations]);
+export const useUpdateStock = () => useCreate(api.updateStock, [["products"], ["product"]]);
+
+export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() });
+
+export const useUpdateSettings = () => useCreate(api.updateSettings, [qk.settings]);

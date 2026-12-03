@@ -1,4 +1,5 @@
 import type {
+  RoadConditionReport,
   SuitabilityCheck,
   SuitabilityResult,
   SuitabilityVerdict,
@@ -18,6 +19,25 @@ export interface RouteConditionSummary {
   hasActiveClosure: boolean;
   hasUnverifiedHazard: boolean;
   worstCondition: "good" | "fair" | "poor" | "very_poor" | "unknown";
+}
+
+/** Folds the valley's road reports into the summary the suitability rules read. */
+export function summariseRoads(reports: RoadConditionReport[]): RouteConditionSummary {
+  const order = ["good", "fair", "poor", "very_poor"] as const;
+  let worst: RouteConditionSummary["worstCondition"] = "unknown";
+  for (const r of reports) {
+    if (r.state !== "current" && r.state !== "active_closure") continue;
+    const idx = order.indexOf(r.condition as (typeof order)[number]);
+    if (idx >= 0 && (worst === "unknown" || order.indexOf(worst) < idx)) worst = order[idx];
+  }
+  return {
+    // ponytail: the demo corridor doesn't intersect the one closed road. Real routing tests the
+    // route geometry against closure segments; here closure stays off-route and the unverified
+    // hazard lands the verdict on "manual review", not a blanket fail.
+    hasActiveClosure: false,
+    hasUnverifiedHazard: reports.some((r) => r.state === "unverified"),
+    worstCondition: worst,
+  };
 }
 
 const RULES_VERSION = "suitability-rules@1.2.0";

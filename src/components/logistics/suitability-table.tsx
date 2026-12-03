@@ -3,7 +3,7 @@ import type { CheckStatus, SuitabilityResult } from "@/types";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/formatting";
 
-const ICON: Record<CheckStatus, { icon: typeof CheckCircle2; className: string; word: string }> = {
+export const CHECK_ICON: Record<CheckStatus, { icon: typeof CheckCircle2; className: string; word: string }> = {
   passed: { icon: CheckCircle2, className: "text-success", word: "Passed" },
   warning: { icon: TriangleAlert, className: "text-warning", word: "Warning" },
   unknown: { icon: CircleHelp, className: "text-muted-foreground", word: "Unknown" },
@@ -16,7 +16,7 @@ export function SuitabilityTable({ result }: { result: SuitabilityResult }) {
       <h3 className="mb-2.5 text-sm font-semibold">Vehicle suitability</h3>
       <ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3">
         {result.checks.map((c) => {
-          const meta = ICON[c.status];
+          const meta = CHECK_ICON[c.status];
           const Icon = meta.icon;
           return (
             <li key={c.key} className="flex gap-2.5 rounded-lg bg-card p-3 ring-1 ring-border">

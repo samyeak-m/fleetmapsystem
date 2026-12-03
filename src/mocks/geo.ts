@@ -7,6 +7,16 @@ import roadGeometry from "./road-geometry.json";
 
 export const VALLEY_CENTER: LatLng = { lat: 27.6935, lng: 85.321 };
 
+/** District headquarters, used when an order only names its delivery district. */
+export const DISTRICT_CENTRES: Record<string, LatLng> = {
+  Kathmandu: { lat: 27.7172, lng: 85.324 },
+  Lalitpur: { lat: 27.6644, lng: 85.3188 },
+  Bhaktapur: { lat: 27.671, lng: 85.4298 },
+  Kavrepalanchok: { lat: 27.6325, lng: 85.5219 },
+  Nuwakot: { lat: 27.9167, lng: 85.1617 },
+  Dhading: { lat: 27.8667, lng: 84.9167 },
+};
+
 export const warehousePoints: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
   features: warehouses.map((w) => ({

@@ -1,10 +1,5 @@
-import { PageHeader, ComingNext } from "@/components/layout/page-header";
+import { ProductCatalogue } from "@/features/products/product-catalogue";
 
-export default function Page() {
-  return (
-    <div>
-      <PageHeader title="Products" />
-      <ComingNext title="Products" />
-    </div>
-  );
+export default function AdminProductsPage() {
+  return <ProductCatalogue description="Every listing across suppliers." showSupplier />;
 }

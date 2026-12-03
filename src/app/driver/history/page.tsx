@@ -1,10 +1,15 @@
-import { PageHeader, ComingNext } from "@/components/layout/page-header";
+"use client";
+import { DispatchBoard } from "@/features/dispatch/dispatch-board";
+import { useAuth } from "@/lib/auth/context";
 
-export default function Page() {
+export default function DriverHistoryPage() {
+  const { user } = useAuth();
   return (
-    <div>
-      <PageHeader title="Delivery history" />
-      <ComingNext title="Delivery history" />
-    </div>
+    <DispatchBoard
+      title="Delivery history"
+      description="Your delivered and failed deliveries, newest first."
+      sections={["done"]}
+      driverName={user?.name ?? ""}
+    />
   );
 }

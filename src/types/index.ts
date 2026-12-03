@@ -250,6 +250,9 @@ export interface Order {
   status: OrderStatus;
   total: number | null;
   createdAt: string;
+  assignedVehicle?: { id: string; registration: string; typeLabel: string } | null;
+  driverName?: string | null;
+  finishedAt?: string | null;
 }
 
 export interface QuotationVersion {
@@ -270,8 +273,9 @@ export interface Quotation {
   currentVersion: number;
   versions: QuotationVersion[];
   components: CostComponent[];
-  distanceKm: number;
-  durationMin: number;
+  /** Null on a supplier's materials quotation, which carries no delivery leg. */
+  distanceKm: number | null;
+  durationMin: number | null;
   warnings: string[];
 }
 
@@ -312,4 +316,133 @@ export interface Paginated<T> {
   page: number;
   perPage: number;
   total: number;
+}
+
+export interface PlatformUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+}
+
+export type NewUser = Pick<PlatformUser, "name" | "email" | "role">;
+
+export interface NewProduct {
+  name: string;
+  categoryId: string;
+  warehouseId: string;
+  price: number | null;
+  unit: Unit;
+  minOrderQty: number;
+  availability: Product["availability"];
+}
+
+export type NewWarehouse = Pick<Warehouse, "name" | "district" | "lat" | "lng">;
+
+export type NewVehicle = Pick<Vehicle, "registration" | "type" | "make" | "model" | "providerName" | "maxPayloadKg">;
+
+export interface NewRoadReport {
+  roadName: string;
+  condition: RoadConditionReport["condition"];
+  severity: RoadConditionReport["severity"];
+  reporter: string;
+}
+
+export interface NewEnquiry {
+  productId: string;
+  quantity: number;
+  destinationDistrict: string;
+}
+
+export type ValueFormat = "number" | "npr" | "km" | "percent";
+
+export interface OverviewStat {
+  key: string;
+  label: string;
+  value: number;
+  format: ValueFormat;
+  /** Signed percent change against the named previous period. No upIsGood = neutral change. */
+  delta?: { pct: number; period: string; upIsGood?: boolean };
+  trend?: number[];
+  note?: string;
+}
+
+export interface Datum {
+  label: string;
+  value: number;
+}
+
+export interface Overview {
+  stats: OverviewStat[];
+  trend: { title: string; caption: string; format: ValueFormat; kind: "area" | "column"; points: Datum[] };
+  ranking?: { title: string; caption: string; format: ValueFormat; items: Datum[] };
+  mix?: { title: string; caption: string; parts: Datum[] };
+}
+
+export interface NewCategory {
+  name: string;
+  kind: ProductKind;
+}
+
+export interface NewSupplier {
+  name: string;
+  district: string;
+  about: string | null;
+}
+
+export interface NewRate {
+  type: RateType;
+  label: string;
+  amount: number;
+  unit: string;
+  source: string;
+}
+
+export interface NewAssignment {
+  orderId: string;
+  vehicleId: string;
+  driverId?: string | null;
+}
+
+export type DriverStatus = "on_duty" | "on_delivery" | "off_duty" | "on_leave";
+
+export interface Driver {
+  id: string;
+  name: string;
+  phone: string;
+  licenceNumber: string;
+  licenceExpiry: string; // YYYY-MM-DD
+  status: DriverStatus;
+  vehicleRegistration: string | null;
+}
+
+export type NewDriver = Pick<Driver, "name" | "phone" | "licenceNumber" | "licenceExpiry">;
+
+export interface NewQuotation {
+  orderId: string;
+  unitPrice: number;
+  validDays: number;
+}
+
+export interface StockUpdate {
+  productId: string;
+  availability: Product["availability"];
+}
+
+export interface AvailabilityUpdate {
+  vehicleId: string;
+  availability: VehicleAvailability;
+}
+
+export interface PlatformSettings {
+  companyName: string;
+  supportEmail: string;
+  supportPhone: string;
+  quotationValidityDays: number;
+  roadReportExpiryDays: number;
+  returnTripDefault: boolean;
+  requireVerifiedVehicles: boolean;
+  notifyByEmail: boolean;
+  notifyBySms: boolean;
 }

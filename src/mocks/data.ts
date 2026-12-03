@@ -1,4 +1,7 @@
 import type {
+  Driver,
+  PlatformSettings,
+  PlatformUser,
   Category,
   Product,
   Supplier,
@@ -181,6 +184,7 @@ export const vehicles: Vehicle[] = [
 
 const now = Date.now();
 const daysAgo = (d: number) => new Date(now - d * 86_400_000).toISOString();
+const dateIn = (d: number) => new Date(now + d * 86_400_000).toISOString().slice(0, 10);
 
 export const rates: Rate[] = [
   { id: "r1", type: "fuel", label: "Diesel", amount: 161.5, unit: "per litre", currency: "NPR", source: "NOC notice", effectiveStart: daysAgo(6), effectiveEnd: null, verifiedAt: daysAgo(6), status: "active" },
@@ -203,11 +207,27 @@ export const roadConditions: RoadConditionReport[] = [
 ];
 
 export const orders: Order[] = [
-  { id: "o1", code: "ORD-2041", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 200, unit: "bag", destinationDistrict: "Lalitpur", status: "in_transit", total: 189600, createdAt: daysAgo(2) },
+  { id: "o1", code: "ORD-2041", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 200, unit: "bag", destinationDistrict: "Lalitpur", status: "in_transit", total: 189600, createdAt: daysAgo(2), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
   { id: "o2", code: "ORD-2038", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 3000, unit: "kg", destinationDistrict: "Kathmandu", status: "quotation_received", total: 402000, createdAt: daysAgo(4) },
-  { id: "o3", code: "ORD-2032", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 12, unit: "m3", destinationDistrict: "Bhaktapur", status: "delivered", total: 41400, createdAt: daysAgo(12) },
+  { id: "o3", code: "ORD-2032", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 12, unit: "m3", destinationDistrict: "Bhaktapur", status: "delivered", total: 41400, createdAt: daysAgo(12), assignedVehicle: { id: "v2", registration: "BA 5 CHA 4420", typeLabel: "Mini truck" }, driverName: "Bikash Tamang", finishedAt: daysAgo(11) },
   { id: "o4", code: "ORD-2050", productName: "20-tonne hydraulic excavator", supplierName: "Sagarmatha Equipment", quantity: 3, unit: "day", destinationDistrict: "Kathmandu", status: "awaiting_buyer_approval", total: null, createdAt: daysAgo(1) },
   { id: "o5", code: "ORD-2051", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 8, unit: "m3", destinationDistrict: "Lalitpur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
+  { id: "o6", code: "ORD-2044", productName: "Machine-made brick", supplierName: "Newa Brick Works", quantity: 4000, unit: "piece", destinationDistrict: "Bhaktapur", status: "confirmed", total: 68000, createdAt: daysAgo(3) },
+  { id: "o7", code: "ORD-2046", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "awaiting_dispatch", total: 34500, createdAt: daysAgo(1) },
+  { id: "o8", code: "ORD-2027", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 150, unit: "bag", destinationDistrict: "Kathmandu", status: "delivered", total: 142500, createdAt: daysAgo(18), assignedVehicle: { id: "v3", registration: "BA 7 KHA 7781", typeLabel: "Light truck" }, driverName: "Bikash Tamang", finishedAt: daysAgo(17) },
+  { id: "o9", code: "ORD-2022", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 2000, unit: "kg", destinationDistrict: "Lalitpur", status: "delivered", total: 268000, createdAt: daysAgo(25), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: daysAgo(24) },
+  { id: "o10", code: "ORD-2019", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 6, unit: "m3", destinationDistrict: "Kavrepalanchok", status: "failed_delivery", total: 22800, createdAt: daysAgo(30), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: daysAgo(29) },
+  { id: "o11", code: "ORD-2047", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "assigned", total: 34500, createdAt: daysAgo(1), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
+  { id: "o12", code: "ORD-2049", productName: "PPC cement", supplierName: "Himalaya Cement Depot", quantity: 300, unit: "bag", destinationDistrict: "Kathmandu", status: "awaiting_supplier", total: null, createdAt: daysAgo(1) },
+  { id: "o13", code: "ORD-2048", productName: "Hollow concrete block 6\"", supplierName: "Newa Brick Works", quantity: 1200, unit: "piece", destinationDistrict: "Bhaktapur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
+];
+
+export const drivers: Driver[] = [
+  { id: "d1", name: "Ram Bahadur", phone: "9841000001", licenceNumber: "03-06-00412345", licenceExpiry: dateIn(600), status: "on_delivery", vehicleRegistration: "BA 9 PA 3310" },
+  { id: "d2", name: "Bikash Tamang", phone: "9841000002", licenceNumber: "03-06-00498812", licenceExpiry: dateIn(410), status: "on_duty", vehicleRegistration: null },
+  { id: "d3", name: "Suresh Gurung", phone: "9841000003", licenceNumber: "05-02-00133904", licenceExpiry: dateIn(21), status: "on_duty", vehicleRegistration: null },
+  { id: "d4", name: "Kamal Shrestha", phone: "9841000004", licenceNumber: "03-06-00377120", licenceExpiry: dateIn(-12), status: "off_duty", vehicleRegistration: null },
+  { id: "d5", name: "Dawa Sherpa", phone: "9841000005", licenceNumber: "01-01-00256733", licenceExpiry: dateIn(900), status: "on_leave", vehicleRegistration: null },
 ];
 
 export const quotations: Quotation[] = [
@@ -230,4 +250,43 @@ export const quotations: Quotation[] = [
       { key: "margin", label: "Provider margin", amount: 1730 },
     ],
   },
+  {
+    id: "q2", code: "QTN-5518", productName: "Machine-made brick", quantity: 4000, unit: "piece",
+    destinationDistrict: "Bhaktapur", currentVersion: 2, distanceKm: null, durationMin: null, warnings: [],
+    versions: [
+      { version: 1, total: 76000, createdAt: daysAgo(6), status: "superseded", validUntil: daysAgo(-1) },
+      { version: 2, total: 68000, createdAt: daysAgo(4), status: "accepted", validUntil: daysAgo(-3) },
+    ],
+    components: [{ key: "materials", label: "Machine-made brick, 4,000 piece at NPR 17 per piece", amount: 68000 }],
+  },
+  {
+    id: "q3", code: "QTN-5509", productName: "White cement", quantity: 40, unit: "bag",
+    destinationDistrict: "Lalitpur", currentVersion: 1, distanceKm: null, durationMin: null, warnings: [],
+    versions: [{ version: 1, total: 66000, createdAt: daysAgo(10), status: "sent", validUntil: daysAgo(3) }],
+    components: [{ key: "materials", label: "White cement, 40 bag at NPR 1,650 per bag", amount: 66000 }],
+  },
 ];
+
+export const users: PlatformUser[] = [
+  { id: "u1", name: "Anita Shrestha", email: "anita@demo.np", role: "buyer", active: true },
+  { id: "u2", name: "Suman Karki", email: "suman@demo.np", role: "buyer", active: true },
+  { id: "u3", name: "Himalaya Cement Depot", email: "sales@himalaya.np", role: "supplier", active: true },
+  { id: "u4", name: "Everest Steel House", email: "info@evereststeel.np", role: "supplier", active: false },
+  { id: "u5", name: "Valley Movers", email: "ops@valleymovers.np", role: "transport", active: true },
+  { id: "u6", name: "Chobhar Haulage", email: "desk@chobharhaulage.np", role: "transport", active: true },
+  { id: "u7", name: "Dispatch desk", email: "dispatch@buildhaul.np", role: "dispatcher", active: true },
+  { id: "u8", name: "Ram Bahadur", email: "ram@demo.np", role: "driver", active: true },
+  { id: "u9", name: "Platform admin", email: "admin@buildhaul.np", role: "admin", active: true },
+];
+
+export const settings: PlatformSettings = {
+  companyName: "BuildHaul",
+  supportEmail: "support@buildhaul.np",
+  supportPhone: "9801234567",
+  quotationValidityDays: 7,
+  roadReportExpiryDays: 14,
+  returnTripDefault: true,
+  requireVerifiedVehicles: true,
+  notifyByEmail: true,
+  notifyBySms: false,
+};
