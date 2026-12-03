@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# local browser-automation screenshots / output
+.playwright-mcp/
+/*.png
 
 # vercel
 .vercel

@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components / PPR left off: this app's dashboards and marketplace are client-driven
+  // (role switch, filters, live map), so standard prerendering + client hydration fits better.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {

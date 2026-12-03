@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BuildHaul — Construction Marketplace & Logistics (frontend)
 
-## Getting Started
+Next.js frontend for a Nepal construction materials + machinery marketplace with a
+logistics-intelligence core: road-aware delivery routing, vehicle suitability, and
+versioned delivery-cost estimates. Public site + buyer flow are built end-to-end;
+the other roles (supplier, transport, dispatcher, admin, driver) are navigable shells.
 
-First, run the development server:
+Frontend only. It runs against a **typed mock API** today and swaps to the real
+Express `/api/v1` by flipping one env flag — no code changes.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # mock mode by default
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm run build && npm start   # production build
+npm run lint                 # eslint (clean)
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Data source (the one seam)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`NEXT_PUBLIC_API_MODE` selects the adapter in `src/lib/api/client.ts`:
 
-## Learn More
+- `mock` (default) — `src/lib/api/adapters/mock.adapter.ts`: in-memory Kathmandu-valley
+  fixtures (`src/mocks/`) plus the real logistics engines (suitability, pricing, cargo,
+  route geometry). No backend needed.
+- `rest` — `src/lib/api/adapters/rest.adapter.ts`: hits `NEXT_PUBLIC_API_BASE_URL`
+  (`/api/v1`). Wire the backend, set the flag, done.
 
-To learn more about Next.js, take a look at the following resources:
+Both implement the same `Api` interface (`src/lib/api/types.ts`), so every screen,
+hook, and component is agnostic to which one is live.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Map
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Delivery planning uses a real MapLibre GL map (`src/components/maps/`) with demo OSM
+raster tiles and demo GeoJSON (warehouses, road conditions, drawn route). Production
+needs a tile provider with a usage agreement/key and a real routing service — see
+`project.txt`.
 
-## Deploy on Vercel
+## Honest-by-design rules (from the spec)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `unknown` is never shown as safe/pass — an unverified limit lands on "manual review",
+  not a green tick.
+- Volume is never converted to weight without a known density.
+- Estimates are labelled as estimates, with a rate-version + data-freshness snapshot —
+  never shown as a confirmed price.
+- No fake live GPS; tracking demo is clearly labelled.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Auth
+
+Dev **mock** auth only (`src/lib/auth/`) — a role switcher persisted to localStorage,
+for walking the dashboards. Real cookie/JWT session wires up with the backend.
+
+## Stack
+
+Next.js (App Router) · React 19 · TypeScript · Tailwind v4 (CSS-first tokens) ·
+shadcn/ui (radix) · TanStack Query · react-hook-form + zod · MapLibre GL · next-themes ·
+lucide-react.
+
+## Layout
+
+```
+src/app/        route groups: (public) (auth) + buyer/ supplier/ transport/ dispatcher/ admin/ driver/
+src/components/  ui/ (shadcn) layout/ maps/ logistics/ marketplace/ common/
+src/features/    delivery-estimate/ products/  (feature slices)
+src/lib/         api/ auth/ logistics/ formatting/
+src/mocks/       fixtures + geo (GeoJSON)
+src/types/       domain types
+```

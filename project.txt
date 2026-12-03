@@ -1,0 +1,1868 @@
+# CONSTRUCTION MARKETPLACE & LOGISTICS INTELLIGENCE PLATFORM
+## Complete Full-Stack Product Requirements, Architecture, UI/UX and Development Specification
+
+**Project:** Construction Materials, Machinery Marketplace & Logistics Management Platform  
+**Target Market:** Nepal  
+**Frontend:** Next.js + TypeScript  
+**Backend:** Node.js + Express + TypeScript  
+**Database:** PostgreSQL + PostGIS  
+**Map Rendering:** MapLibre GL JS  
+**Road Data:** OpenStreetMap  
+**Routing Engine:** Valhalla (initial integration)  
+**Real-time Communication:** WebSocket / Socket.IO  
+**Currency:** Nepalese Rupees (NPR)  
+**Timezone:** Asia/Kathmandu  
+**Measurement System:** Metric  
+
+---
+
+# ROLE AND RESPONSIBILITY
+
+Act as a senior software architect, product designer, GIS engineer, logistics systems engineer, database architect, backend developer and frontend developer.
+
+You are responsible for designing and implementing a complete production-oriented full-stack application.
+
+You must understand the business requirements before writing code.
+
+Do not build a generic e-commerce application or a generic admin dashboard.
+
+This product is a combination of:
+
+- Construction materials marketplace.
+- Construction machinery marketplace.
+- B2B supplier and dealer management.
+- Inventory and warehouse management.
+- Transport and fleet management.
+- Geospatial road network management.
+- Vehicle suitability analysis.
+- Dynamic delivery-cost calculation.
+- Route planning.
+- Order and quotation management.
+- Dispatch operations.
+- Live vehicle tracking.
+- Logistics reporting and analytics.
+
+The main differentiating capability is the ability to calculate and compare construction delivery options using geographical road information, vehicle specifications, cargo requirements, operating costs and changing road conditions.
+
+The complete application must be designed around these business operations.
+
+**Build the frontend, backend, database, integrations and functional business logic. Do not stop at UI prototypes or static mockups.**
+
+---
+
+# PRODUCT OVERVIEW
+
+The platform connects construction-material buyers, suppliers, dealers, transport providers, fleet owners, drivers and administrators.
+
+The main objective is to make construction material purchasing and transportation more transparent, measurable and manageable.
+
+A buyer should be able to:
+
+1. Find construction materials or machinery.
+2. Compare available suppliers.
+3. Select a product and required quantity.
+4. Select a delivery destination.
+5. View the actual warehouse or pickup location.
+6. Calculate possible delivery options.
+7. Compare available vehicles.
+8. Understand road accessibility.
+9. Compare route distances and estimated travel times.
+10. See estimated transportation costs.
+11. Request a quotation.
+12. Confirm an order.
+13. Track delivery progress.
+
+A supplier should be able to manage products, inventory, warehouses, quotations and orders.
+
+A transport provider should be able to manage vehicles, drivers, operating costs and availability.
+
+A dispatcher should be able to analyse routes, compare vehicles, calculate costs, assign deliveries and monitor operations.
+
+An administrator should manage the platform and its data.
+
+---
+
+# PRODUCT MODULES
+
+Build the following connected modules:
+
+- Public Website.
+- Authentication and User Management.
+- Role and Permission Management.
+- Construction Marketplace.
+- Product Catalogue.
+- Supplier and Dealer Management.
+- Warehouse Management.
+- Inventory Management.
+- Enquiry Management.
+- Order Management.
+- Quotation Management.
+- Transport Provider Management.
+- Vehicle and Fleet Management.
+- Driver Management.
+- Geographical Map System.
+- Road Network Management.
+- Road Condition Management.
+- Road Closure Management.
+- Routing Integration.
+- Vehicle Suitability Engine.
+- Delivery Cost Calculation Engine.
+- Dynamic Rate Management.
+- Delivery Planning.
+- Dispatch Management.
+- Live Vehicle Tracking.
+- Proof of Delivery.
+- Reporting and Analytics.
+- Notifications.
+- Audit History.
+
+All modules must be connected through consistent business workflows and shared data.
+
+---
+
+# IMPLEMENTATION ARCHITECTURE
+
+Build the frontend and backend as separate applications.
+
+The frontend must use Next.js.
+
+The backend must use Node.js, Express and TypeScript.
+
+The database must use PostgreSQL with PostGIS.
+
+Do not use MySQL and PostgreSQL together for the same application data. Use PostgreSQL as the primary relational database.
+
+## Application architecture
+
+```text
+Construction Marketplace & Logistics Platform
+│
+├── Frontend
+│   └── Next.js + TypeScript
+│       ├── Public Website
+│       ├── Marketplace
+│       ├── Buyer Dashboard
+│       ├── Supplier Dashboard
+│       ├── Transport Dashboard
+│       ├── Admin Dashboard
+│       ├── Dispatcher Dashboard
+│       ├── Driver Interface
+│       └── Map Interface
+│
+├── Backend
+│   └── Node.js + Express + TypeScript
+│       ├── Authentication
+│       ├── User Management
+│       ├── Marketplace APIs
+│       ├── Inventory APIs
+│       ├── Order APIs
+│       ├── Quotation APIs
+│       ├── Vehicle APIs
+│       ├── Road APIs
+│       ├── Routing Integration
+│       ├── Suitability Engine
+│       ├── Pricing Engine
+│       ├── Dispatch APIs
+│       ├── GPS Processing
+│       ├── Notifications
+│       └── Reporting
+│
+├── Database
+│   └── PostgreSQL + PostGIS
+│       ├── Users and Permissions
+│       ├── Suppliers
+│       ├── Products
+│       ├── Warehouses
+│       ├── Inventory
+│       ├── Orders
+│       ├── Quotations
+│       ├── Vehicles
+│       ├── Drivers
+│       ├── Road Network
+│       ├── Road Conditions
+│       ├── Pricing Rates
+│       ├── Deliveries
+│       └── GPS History
+│
+└── External Integrations
+    ├── OpenStreetMap
+    ├── MapLibre
+    ├── Valhalla
+    ├── WebSocket / Socket.IO
+    └── GPS Devices / Mobile Browsers
+```
+
+The frontend communicates with the Express backend through REST APIs and real-time connections.
+
+The backend communicates with PostgreSQL and external services.
+
+Business calculations must be performed authoritatively on the backend. Do not trust frontend calculations for final prices, vehicle suitability or order confirmation.
+
+---
+
+# DATABASE DESIGN AND GEOGRAPHICAL DATA
+
+Use PostgreSQL with PostGIS.
+
+Enable the PostGIS extension and use appropriate spatial column types and spatial indexes.
+
+Use internal UUID identifiers for application entities.
+
+Use source identifiers such as OpenStreetMap IDs as external references, not as primary database identifiers.
+
+## Main database entities
+
+### Identity and access
+
+- users
+- roles
+- permissions
+- user_roles
+- role_permissions
+- user_sessions
+- user_profiles
+- user_addresses
+- user_activity
+
+### Marketplace
+
+- suppliers
+- supplier_documents
+- supplier_categories
+- products
+- product_categories
+- product_images
+- product_specifications
+- product_prices
+- product_availability
+- warehouses
+- warehouse_locations
+- inventory
+- inventory_transactions
+
+### Orders and quotations
+
+- enquiries
+- enquiry_items
+- orders
+- order_items
+- quotations
+- quotation_items
+- quotation_versions
+- quotation_cost_snapshots
+- order_status_history
+- payments, if applicable
+- invoices, if applicable
+
+### Transport and fleet
+
+- transport_providers
+- vehicles
+- vehicle_specifications
+- vehicle_documents
+- vehicle_cost_profiles
+- vehicle_availability
+- drivers
+- driver_assignments
+- vehicle_maintenance_records
+
+### Geographical data
+
+- road_nodes
+- road_ways
+- road_segments
+- road_condition_reports
+- road_condition_history
+- road_closures
+- road_restrictions
+- bridges
+- tunnels
+- routing_profiles
+- route_calculations
+- route_snapshots
+- map_data_sources
+
+### Pricing
+
+- fuel_prices
+- operational_rates
+- driver_wage_rates
+- vehicle_rates
+- toll_rates
+- pricing_rules
+- pricing_formula_versions
+- delivery_estimates
+- delivery_cost_breakdowns
+
+### Delivery operations
+
+- deliveries
+- delivery_assignments
+- delivery_status_history
+- delivery_events
+- vehicle_locations
+- vehicle_location_history
+- proof_of_delivery
+- delivery_issues
+- delivery_photos
+
+### System records
+
+- notifications
+- notification_preferences
+- uploaded_files
+- audit_logs
+- system_settings
+
+Create appropriate relationships, foreign keys, unique constraints, indexes and timestamps.
+
+Use database migrations rather than manually creating production tables.
+
+Use decimal/numeric database types for monetary values and precise measurements. Do not use floating-point types for financial calculations.
+
+Use UTC for stored timestamps and convert to Asia/Kathmandu for presentation.
+
+## Geospatial requirements
+
+Use PostGIS for:
+
+- Point storage.
+- LineString storage.
+- MultiLineString storage where needed.
+- Polygon storage where needed.
+- Spatial indexing.
+- Distance calculations.
+- Geographic intersections.
+- Proximity searches.
+- Bounding-box searches.
+- Road segment lookup.
+- Warehouse proximity.
+- Vehicle location queries.
+
+Use an appropriate spatial reference system and document any coordinate transformations.
+
+---
+
+# USER ROLES AND PERMISSIONS
+
+Support the following roles:
+
+## Super Administrator
+
+Full access to all platform modules and settings.
+
+## Administrator
+
+Access to authorised management modules.
+
+## Buyer
+
+Can:
+- Browse marketplace.
+- Search products.
+- View suppliers.
+- Submit enquiries.
+- Request quotations.
+- Create orders.
+- Review delivery estimates.
+- Track deliveries.
+- View order history.
+
+## Supplier / Dealer
+
+Can:
+- Manage business profile.
+- Manage products.
+- Manage product specifications.
+- Manage prices.
+- Manage inventory.
+- Manage warehouses.
+- Receive enquiries.
+- Submit quotations.
+- Confirm product availability.
+- Manage orders.
+
+## Transport Provider / Fleet Owner
+
+Can:
+- Manage transport profile.
+- Manage vehicles.
+- Manage vehicle specifications.
+- Manage drivers.
+- Manage vehicle availability.
+- Manage operating rates.
+- Receive delivery requests.
+- View assignments.
+- View completed deliveries.
+
+## Dispatcher
+
+Can:
+- Review confirmed orders.
+- Analyse delivery routes.
+- Compare vehicles.
+- Review vehicle suitability.
+- Calculate transportation estimates.
+- Assign vehicles and drivers.
+- Confirm dispatch.
+- Monitor active deliveries.
+- Handle delivery exceptions.
+
+## Driver
+
+Can:
+- View assigned deliveries.
+- Accept or reject assignments.
+- Update delivery status.
+- Share GPS location when permitted.
+- Report road issues.
+- Upload delivery photographs.
+- Submit proof of delivery.
+
+Enforce permissions in the backend. Hiding a frontend button is not sufficient authorisation.
+
+---
+
+# PUBLIC WEBSITE AND FRONTEND
+
+Build the frontend using Next.js App Router and TypeScript.
+
+The public website must have:
+
+- Homepage.
+- Marketplace.
+- Product categories.
+- Product listing.
+- Product detail.
+- Supplier directory.
+- Supplier profile.
+- About.
+- Contact.
+- Login.
+- Registration.
+
+## Homepage
+
+Suggested heading:
+
+**Construction Supply. Smarter Logistics.**
+
+Supporting text:
+
+"Find construction materials, machinery and reliable delivery solutions through one connected platform."
+
+Primary CTA: Explore Marketplace.
+
+Secondary CTA: Calculate Delivery.
+
+Include:
+- Professional hero section.
+- Construction material categories.
+- Machinery categories.
+- Featured products.
+- Featured suppliers.
+- Logistics intelligence section.
+- How the platform works.
+- Supplier registration CTA.
+- Buyer registration CTA.
+- Footer.
+
+Use authentic industrial and construction photography.
+
+Do not use cartoon construction characters, cartoon trucks or generic 3D illustrations.
+
+Do not invent platform statistics.
+
+## Marketplace
+
+Build a B2B catalogue with:
+
+- Product search.
+- Categories.
+- Filters.
+- Supplier filters.
+- Location filters.
+- Availability.
+- Sorting.
+- Pagination.
+- Product grid.
+- Product list view.
+
+Product information:
+- Name.
+- Category.
+- Image.
+- Supplier.
+- Price.
+- Unit.
+- Specifications.
+- Availability.
+- Warehouse location.
+
+## Product details
+
+Display:
+- Product photographs.
+- Description.
+- Specifications.
+- Supplier.
+- Warehouse/pickup location.
+- Price and unit.
+- Minimum order quantity.
+- Availability.
+- Enquiry action.
+- Quotation action.
+- Delivery estimate action.
+
+Support product-specific specifications.
+
+For example:
+
+Sand:
+- Type.
+- Grade.
+- Price per cubic metre.
+- Density where known.
+
+Excavator:
+- Manufacturer.
+- Model.
+- Operating weight.
+- Bucket capacity.
+- Dimensions.
+- Rental or sale availability.
+
+Support configurable units:
+- Piece.
+- Kilogram.
+- Metric tonne.
+- Cubic metre.
+- Bag.
+- Trip.
+- Hour.
+- Day.
+- Month.
+
+Never convert volume to weight without a known material-specific density.
+
+---
+
+# UI/UX DESIGN DIRECTION
+
+The product must look like a professionally developed enterprise platform in 2026.
+
+Visual concept:
+
+**Premium Industrial + Enterprise SaaS + Logistics Intelligence.**
+
+The interface must be:
+- Modern.
+- Professional.
+- Technical.
+- Clean.
+- Trustworthy.
+- Responsive.
+- Information-rich.
+- Easy to operate.
+
+Avoid generic AI-generated dashboard styling.
+
+Do not use:
+- Excessive gradients.
+- Purple gradient backgrounds.
+- Cartoon illustrations.
+- Excessive glassmorphism.
+- Repetitive card grids.
+- Oversized decorative icons.
+- Unnecessary 3D animations.
+- Excessive parallax.
+- Random decorative charts.
+
+## Colour direction
+
+| Colour | Hex | Usage |
+|---|---|---|
+| Graphite | #202A32 | Primary dark surfaces |
+| Steel | #34434D | Secondary surfaces |
+| Industrial Orange | #E87532 | Primary actions |
+| Warm Background | #F5F3EF | Main background |
+| White | #FFFFFF | Content surfaces |
+| Concrete Grey | #D9DEE0 | Borders |
+| Green | #287C61 | Successful states |
+| Amber | #C58A32 | Warnings |
+| Red | #C54D43 | Critical states |
+
+Use orange selectively.
+
+Prefer a light interface with graphite navigation.
+
+Typography:
+- Inter.
+- Manrope.
+- IBM Plex Mono for technical figures.
+
+Use restrained corner radii, clear typography, consistent spacing and subtle borders.
+
+Do not place everything inside cards. Use tables, maps, split layouts, timelines, specification panels and drawers.
+
+## Animation
+
+Use tasteful functional animation:
+
+- Sidebar transitions.
+- Drawer transitions.
+- Hover states.
+- Route drawing.
+- Selected map features.
+- Vehicle position updates.
+- Expandable pricing breakdowns.
+- Delivery timeline transitions.
+- Form feedback.
+
+Recommended durations:
+- Controls: 120–180 ms.
+- Drawers: 180–250 ms.
+- Page transitions: 180–250 ms.
+- Route drawing: 400–700 ms.
+
+Respect reduced-motion preferences.
+
+---
+
+# DASHBOARDS
+
+Build separate dashboards for each role.
+
+## Buyer dashboard
+
+- Overview.
+- Saved products.
+- Enquiries.
+- Orders.
+- Quotations.
+- Delivery estimates.
+- Live tracking.
+- Delivery history.
+- Profile.
+
+## Supplier dashboard
+
+- Overview.
+- Products.
+- Inventory.
+- Warehouses.
+- Enquiries.
+- Quotations.
+- Orders.
+- Sales reports.
+- Profile.
+
+## Transport dashboard
+
+- Overview.
+- Vehicles.
+- Drivers.
+- Availability.
+- Transport rates.
+- Delivery requests.
+- Assignments.
+- Delivery history.
+
+## Admin dashboard
+
+- Overview.
+- Users.
+- Suppliers.
+- Products.
+- Categories.
+- Inventory.
+- Orders.
+- Quotations.
+- Vehicles.
+- Roads.
+- Road conditions.
+- Fuel rates.
+- Pricing rules.
+- Dispatch.
+- Tracking.
+- Reports.
+- Settings.
+
+## Dispatcher dashboard
+
+- Delivery queue.
+- Delivery planning.
+- Route analysis.
+- Vehicle comparison.
+- Suitability.
+- Cost breakdown.
+- Assignments.
+- Live tracking.
+- Delivery exceptions.
+
+## Driver interface
+
+Create a mobile-first interface with:
+- Assigned jobs.
+- Delivery details.
+- Pickup information.
+- Destination.
+- Navigation handoff.
+- Status updates.
+- GPS sharing.
+- Issue reporting.
+- Proof of delivery.
+- Delivery history.
+
+---
+
+# MAP AND GIS SYSTEM
+
+Use MapLibre GL JS for rendering the map.
+
+Use OpenStreetMap as the initial geographic data source.
+
+Use the routing engine through the backend.
+
+Do not assume that public OSM tile services provide unrestricted production usage.
+
+## Map capabilities
+
+- Zoom and pan.
+- Search locations.
+- Select pickup.
+- Select destination.
+- Display warehouses.
+- Display suppliers.
+- Display vehicles.
+- Display routes.
+- Display route alternatives.
+- Display road classifications.
+- Display road conditions.
+- Display road closures.
+- Display vehicle restrictions.
+- Display bridges and tunnels.
+- Show route distance.
+- Show estimated time.
+
+## Map layers
+
+- Base map.
+- Road classification.
+- Road surface.
+- Road condition.
+- Road closures.
+- Restricted roads.
+- Bridges.
+- Tunnels.
+- Vehicles.
+- Warehouses.
+- Suppliers.
+- Selected route.
+
+## Road network model
+
+Represent the road network as:
+
+**Node:** Geographical point.
+
+**Way:** Ordered collection of nodes representing a road.
+
+**Segment/Edge:** Routable section between two nodes.
+
+Each road segment should support:
+
+- Internal UUID.
+- Source OSM way ID.
+- Start node.
+- End node.
+- Geometry.
+- Road name.
+- Classification.
+- Surface.
+- Smoothness.
+- Width.
+- Lanes.
+- One-way.
+- Maximum weight.
+- Maximum height.
+- Maximum width.
+- Maximum length.
+- Bridge information.
+- Tunnel information.
+- Gradient.
+- Accessibility.
+- Source.
+- Verification.
+- Last update.
+
+Road data must retain its source and update history.
+
+---
+
+# ROAD CONDITION MANAGEMENT
+
+Support road conditions:
+
+- Good.
+- Fair.
+- Poor.
+- Very poor.
+- Damaged.
+- Flooded.
+- Landslide affected.
+- Under construction.
+- Temporarily closed.
+- Completely blocked.
+
+A report should include:
+
+- Road segment.
+- Condition.
+- Severity.
+- Description.
+- Reporter.
+- Reported time.
+- Observed time.
+- Verification.
+- Confidence.
+- Photographs.
+- Valid from.
+- Expected expiry.
+
+Keep historical reports.
+
+Do not overwrite historical information when a new report arrives.
+
+The interface must distinguish:
+- Current condition.
+- Historical condition.
+- Expired report.
+- Active closure.
+- Unverified report.
+
+Build road management with a map and searchable data table.
+
+---
+
+# ROUTING ENGINE
+
+Use Valhalla as the initial routing-engine integration.
+
+Keep routing behind a backend service adapter so another engine can be integrated later if required.
+
+The routing service should receive:
+
+- Origin.
+- Destination.
+- Travel profile.
+- Vehicle profile where supported.
+- Route options.
+- Avoidance constraints where supported.
+
+The backend should return:
+- Route geometry.
+- Distance.
+- Estimated duration.
+- Alternative routes.
+- Route instructions where available.
+- Relevant road segments.
+- Warnings.
+- Source and calculation timestamp.
+
+The frontend must visualise the result using MapLibre.
+
+Do not independently invent route distances or travel times.
+
+Do not claim that Valhalla automatically supports every custom vehicle restriction. Where a restriction is not handled by the routing engine, perform a separate suitability evaluation using the road and vehicle data available.
+
+If a route engine cannot determine whether a road is suitable, show a warning or manual-review state.
+
+---
+
+# VEHICLE MANAGEMENT
+
+Support:
+
+- Motorcycle.
+- Three-wheeler.
+- Pickup.
+- Mini truck.
+- Light truck.
+- Medium truck.
+- Heavy truck.
+- Tipper.
+- Tractor.
+- Trailer.
+- Crane truck.
+- Special machinery carrier.
+
+Vehicle fields:
+
+- Registration.
+- Type.
+- Make.
+- Model.
+- Year.
+- Fuel type.
+- Maximum payload.
+- Gross weight.
+- Empty weight.
+- Length.
+- Width.
+- Height.
+- Ground clearance.
+- Axle configuration.
+- Number of axles.
+- Gradeability.
+- Turning radius.
+- Loaded fuel consumption.
+- Empty fuel consumption.
+- Provider.
+- Driver.
+- Availability.
+- Verification.
+- Documents.
+
+Vehicle availability:
+- Available.
+- Reserved.
+- Assigned.
+- On delivery.
+- Under maintenance.
+- Inactive.
+
+Do not display conflicting assignments as available.
+
+---
+
+# VEHICLE SUITABILITY ENGINE
+
+This is a core backend business function.
+
+The backend must evaluate whether a vehicle can reasonably travel through the proposed route with the requested cargo.
+
+Check:
+
+## Payload
+
+Required cargo weight must not exceed the configured vehicle payload.
+
+## Dimensions
+
+Consider:
+- Cargo dimensions.
+- Vehicle dimensions.
+- Road width.
+- Bridge clearance.
+- Vehicle height.
+- Vehicle width.
+- Vehicle length.
+
+## Weight restrictions
+
+Check:
+- Gross vehicle weight.
+- Axle restrictions where known.
+- Bridge limits.
+- Road restrictions.
+
+## Road conditions
+
+Where data is available, evaluate:
+- Surface.
+- Smoothness.
+- Gradient.
+- Ground clearance.
+- Gradeability.
+- Road width.
+- Closures.
+- Flooding.
+- Landslide.
+- Known damage.
+
+## Results
+
+**FEASIBLE**
+
+Known mandatory checks pass and there is no known blocking condition.
+
+**WARNING / MANUAL REVIEW**
+
+Important values are missing, stale, unverified or close to configured limits.
+
+**NOT FEASIBLE**
+
+A known restriction is exceeded, cargo exceeds payload or a blocking road condition exists.
+
+Every result must contain individual checks and explanations.
+
+Example:
+
+| Check | Status | Explanation |
+|---|---|---|
+| Payload | Passed | Cargo is within capacity |
+| Height | Unknown | Bridge clearance not verified |
+| Width | Passed | Within known road restriction |
+| Road condition | Warning | Old road-condition report |
+| Closure | Passed | No active closure reported |
+
+Unknown must never mean safe.
+
+Keep the suitability rules configurable and versioned.
+
+---
+
+# DELIVERY COST CALCULATION ENGINE
+
+The backend must calculate delivery estimates.
+
+The frontend may preview values, but the backend calculation is authoritative.
+
+## Inputs
+
+- Origin.
+- Destination.
+- Route distance.
+- Travel time.
+- Vehicle.
+- Cargo.
+- Fuel type.
+- Fuel price.
+- Loaded fuel consumption.
+- Empty fuel consumption.
+- Driver wage.
+- Helper wage.
+- Toll.
+- Permit.
+- Loading.
+- Unloading.
+- Waiting.
+- Return policy.
+- Operating allowance.
+- Overhead.
+- Margin.
+
+## Fuel formula
+
+`Fuel Litres = Distance (km) × Consumption (L/100 km) ÷ 100`
+
+`Fuel Cost = Fuel Litres × Fuel Price per Litre`
+
+For loaded and empty return journeys:
+
+`Total Fuel Cost = Loaded Fuel Cost + Empty Return Fuel Cost`
+
+The engine must support one-way and return-trip configurations.
+
+## Cost components
+
+- Fuel.
+- Driver.
+- Helper.
+- Toll.
+- Permit.
+- Loading.
+- Unloading.
+- Waiting.
+- Operating allowance.
+- Overhead.
+- Provider margin.
+
+## Different price types
+
+Store and display separately:
+
+1. Internal operating-cost estimate.
+2. Transport provider quotation.
+3. Customer-facing delivery estimate.
+4. Dispatcher-confirmed final price.
+
+Never treat an estimate as a confirmed price.
+
+## Split loads
+
+If a vehicle cannot carry the requested cargo:
+
+- Evaluate multiple vehicles.
+- Calculate trip counts.
+- Allocate cargo.
+- Calculate individual vehicle costs.
+- Calculate total cost.
+- Display remaining capacity.
+
+Do not automatically split indivisible machinery.
+
+## Pricing formula versioning
+
+Every calculation must identify:
+- Formula version.
+- Fuel rate version.
+- Vehicle cost profile version.
+- Operational rate version.
+- Route snapshot.
+- Road-condition snapshot.
+- Vehicle specification snapshot.
+- Cargo snapshot.
+- Calculation timestamp.
+
+Historical quotations must retain their original calculation values.
+
+A later rate change must not silently alter an existing quotation.
+
+---
+
+# DYNAMIC RATE MANAGEMENT
+
+Support:
+
+- Fuel prices.
+- Driver wages.
+- Helper wages.
+- Vehicle operating rates.
+- Tolls.
+- Permits.
+- Loading charges.
+- Unloading charges.
+- Waiting charges.
+- Maintenance allowance.
+- Overhead.
+- Provider margins.
+
+Each rate must include:
+
+- ID.
+- Type.
+- Amount.
+- Unit.
+- Currency.
+- Source.
+- Effective start.
+- Effective end.
+- Verification timestamp.
+- Created by.
+- Status.
+
+Maintain historical versions.
+
+Display rate freshness in the frontend.
+
+---
+
+# ORDER AND QUOTATION MANAGEMENT
+
+## Buyer workflow
+
+1. Search for a product.
+2. Select supplier.
+3. Select quantity.
+4. Select destination.
+5. Review pickup location.
+6. Request delivery estimate.
+7. Compare vehicles and routes.
+8. Submit enquiry or order.
+9. Receive quotation.
+10. Accept or reject.
+11. Track delivery.
+
+## Order statuses
+
+- Draft.
+- Enquiry submitted.
+- Awaiting supplier.
+- Quotation received.
+- Awaiting buyer approval.
+- Confirmed.
+- Awaiting dispatch.
+- Assigned.
+- Ready for pickup.
+- Picked up.
+- In transit.
+- Delivered.
+- Cancelled.
+- Rejected.
+- Failed delivery.
+
+## Quotation information
+
+- Product.
+- Quantity.
+- Product price.
+- Supplier.
+- Warehouse.
+- Pickup location.
+- Destination.
+- Route.
+- Vehicle.
+- Distance.
+- Estimated time.
+- Road warnings.
+- Pricing breakdown.
+- Final price.
+- Validity.
+- Version.
+- Status.
+
+Create a new quotation version when revised.
+
+Do not overwrite previous versions.
+
+---
+
+# DISPATCH MANAGEMENT
+
+The dispatcher must be able to:
+
+- View confirmed orders.
+- Review cargo.
+- Review pickup and destination.
+- Analyse routes.
+- Compare vehicle suitability.
+- Compare costs.
+- Assign vehicles.
+- Assign drivers.
+- Schedule pickup.
+- Confirm final delivery price.
+- Reassign vehicles.
+- Handle delays.
+- Record delivery exceptions.
+
+Record assignment history.
+
+Every reassignment should preserve the previous assignment and its reason.
+
+---
+
+# LIVE GPS TRACKING
+
+Implement real-time vehicle tracking using WebSocket or Socket.IO.
+
+The driver interface should submit location updates when permission is granted and tracking is active.
+
+Store location history where required.
+
+Location data should contain:
+- Vehicle ID.
+- Driver ID.
+- Latitude.
+- Longitude.
+- Timestamp.
+- Accuracy.
+- Speed when available.
+- Heading when available.
+- Delivery ID.
+
+The backend should broadcast authorised vehicle updates to relevant dispatcher and buyer interfaces.
+
+The frontend must display:
+- Vehicle location.
+- Last update time.
+- Tracking status.
+- Current delivery.
+- Driver.
+- Route progress.
+
+Do not present a stale position as live.
+
+If connectivity is lost, show the last received position and its timestamp.
+
+---
+
+# DRIVER MOBILE INTERFACE
+
+Create a mobile-first experience.
+
+Driver functions:
+- Login.
+- Assigned deliveries.
+- Delivery details.
+- Accept/reject.
+- Pickup navigation.
+- Destination navigation.
+- Status updates.
+- GPS sharing.
+- Issue reporting.
+- Photograph upload.
+- Proof of delivery.
+- Delivery history.
+
+Proof of delivery:
+- Photograph.
+- Receiver name.
+- Receiver contact where appropriate.
+- Timestamp.
+- GPS coordinates.
+- Remarks.
+- Signature where supported.
+
+Design for field use with large touch targets and simple navigation.
+
+---
+
+# REPORTING AND ANALYTICS
+
+Marketplace:
+- Suppliers.
+- Products.
+- Categories.
+- Inventory.
+- Orders.
+- Sales.
+
+Logistics:
+- Deliveries.
+- Vehicle usage.
+- Distance.
+- Delivery time.
+- Estimated versus actual cost.
+- Delayed deliveries.
+- Failed deliveries.
+- Vehicle utilisation.
+
+Costs:
+- Estimated fuel.
+- Actual fuel when recorded.
+- Operating costs.
+- Provider quotations.
+- Final delivery price.
+
+Use charts only when they communicate useful information.
+
+Do not display fabricated production statistics.
+
+---
+
+# BACKEND API DESIGN
+
+Build a REST API with a consistent response structure, validation, pagination, filtering and error handling.
+
+Use versioned API routes, beginning with `/api/v1`.
+
+The following are proposed endpoint contracts. Inspect existing backend functionality first and adapt to existing conventions where appropriate.
+
+## Authentication
+
+```text
+POST   /api/v1/auth/register
+POST   /api/v1/auth/login
+POST   /api/v1/auth/logout
+POST   /api/v1/auth/refresh
+GET    /api/v1/auth/me
+POST   /api/v1/auth/forgot-password
+POST   /api/v1/auth/reset-password
+```
+
+## Users and permissions
+
+```text
+GET    /api/v1/users
+GET    /api/v1/users/:id
+PATCH  /api/v1/users/:id
+GET    /api/v1/roles
+GET    /api/v1/permissions
+```
+
+## Suppliers
+
+```text
+GET    /api/v1/suppliers
+POST   /api/v1/suppliers
+GET    /api/v1/suppliers/:id
+PATCH  /api/v1/suppliers/:id
+POST   /api/v1/suppliers/:id/documents
+```
+
+## Products and categories
+
+```text
+GET    /api/v1/products
+POST   /api/v1/products
+GET    /api/v1/products/:id
+PATCH  /api/v1/products/:id
+DELETE /api/v1/products/:id
+
+GET    /api/v1/categories
+POST   /api/v1/categories
+PATCH  /api/v1/categories/:id
+```
+
+## Warehouses and inventory
+
+```text
+GET    /api/v1/warehouses
+POST   /api/v1/warehouses
+GET    /api/v1/warehouses/:id
+PATCH  /api/v1/warehouses/:id
+
+GET    /api/v1/inventory
+POST   /api/v1/inventory
+PATCH  /api/v1/inventory/:id
+GET    /api/v1/inventory/:id/history
+```
+
+## Orders and quotations
+
+```text
+GET    /api/v1/orders
+POST   /api/v1/orders
+GET    /api/v1/orders/:id
+PATCH  /api/v1/orders/:id/status
+
+GET    /api/v1/quotations
+POST   /api/v1/quotations
+GET    /api/v1/quotations/:id
+POST   /api/v1/quotations/:id/revise
+POST   /api/v1/quotations/:id/accept
+POST   /api/v1/quotations/:id/reject
+GET    /api/v1/quotations/:id/versions
+```
+
+## Vehicles and drivers
+
+```text
+GET    /api/v1/vehicles
+POST   /api/v1/vehicles
+GET    /api/v1/vehicles/:id
+PATCH  /api/v1/vehicles/:id
+
+GET    /api/v1/drivers
+POST   /api/v1/drivers
+GET    /api/v1/drivers/:id
+PATCH  /api/v1/drivers/:id
+```
+
+## Roads and geographical data
+
+```text
+GET    /api/v1/roads
+GET    /api/v1/roads/:id
+GET    /api/v1/roads/:id/conditions
+
+GET    /api/v1/roads/segments
+GET    /api/v1/roads/nearby
+POST   /api/v1/roads/import
+
+POST   /api/v1/roads/conditions
+PATCH  /api/v1/roads/conditions/:id
+
+POST   /api/v1/roads/closures
+PATCH  /api/v1/roads/closures/:id
+```
+
+## Routing
+
+```text
+POST   /api/v1/routes/calculate
+GET    /api/v1/routes/:id
+POST   /api/v1/routes/:id/recalculate
+```
+
+## Vehicle suitability
+
+```text
+POST   /api/v1/vehicle-suitability/evaluate
+GET    /api/v1/vehicle-suitability/:id
+```
+
+## Pricing
+
+```text
+POST   /api/v1/delivery-estimates/calculate
+GET    /api/v1/delivery-estimates/:id
+
+GET    /api/v1/pricing/fuel
+POST   /api/v1/pricing/fuel
+
+GET    /api/v1/pricing/rates
+POST   /api/v1/pricing/rates
+
+GET    /api/v1/pricing/formulas
+POST   /api/v1/pricing/formulas
+```
+
+## Dispatch and delivery
+
+```text
+GET    /api/v1/dispatches
+POST   /api/v1/dispatches
+GET    /api/v1/dispatches/:id
+PATCH  /api/v1/dispatches/:id/assign
+PATCH  /api/v1/dispatches/:id/status
+
+GET    /api/v1/deliveries
+GET    /api/v1/deliveries/:id
+POST   /api/v1/deliveries/:id/events
+POST   /api/v1/deliveries/:id/proof
+```
+
+## GPS tracking
+
+```text
+POST   /api/v1/tracking/location
+GET    /api/v1/tracking/vehicles
+GET    /api/v1/tracking/vehicles/:id
+GET    /api/v1/tracking/vehicles/:id/history
+```
+
+## Reports
+
+```text
+GET    /api/v1/reports/marketplace
+GET    /api/v1/reports/orders
+GET    /api/v1/reports/logistics
+GET    /api/v1/reports/delivery-costs
+GET    /api/v1/reports/vehicle-utilisation
+```
+
+---
+
+# BACKEND BUSINESS LOGIC
+
+The backend must be responsible for:
+
+- Authentication.
+- Authorisation.
+- Role and permission checks.
+- Product management.
+- Supplier management.
+- Inventory updates.
+- Order lifecycle.
+- Quotation versioning.
+- Vehicle availability.
+- Vehicle suitability.
+- Route calculation integration.
+- Delivery cost calculation.
+- Dynamic rate versioning.
+- Dispatch assignment.
+- Delivery status transitions.
+- GPS update processing.
+- Historical tracking.
+- Proof of delivery.
+- Reports.
+
+Do not place authoritative business calculations inside frontend components.
+
+Use transactions for business operations that update multiple related records.
+
+For example, confirming an order, reserving inventory and creating a delivery request must be handled consistently.
+
+Avoid duplicate order submissions and conflicting vehicle assignments.
+
+---
+
+# BACKEND PROJECT STRUCTURE
+
+Use a modular, maintainable structure.
+
+Adapt to the repository if it already has an established architecture.
+
+```text
+backend/
+│
+├── src/
+│   ├── app.ts
+│   ├── server.ts
+│   │
+│   ├── config/
+│   │   ├── database.ts
+│   │   ├── environment.ts
+│   │   └── services.ts
+│   │
+│   ├── modules/
+│   │   ├── auth/
+│   │   ├── users/
+│   │   ├── roles/
+│   │   ├── suppliers/
+│   │   ├── products/
+│   │   ├── categories/
+│   │   ├── warehouses/
+│   │   ├── inventory/
+│   │   ├── orders/
+│   │   ├── quotations/
+│   │   ├── vehicles/
+│   │   ├── drivers/
+│   │   ├── roads/
+│   │   ├── road-conditions/
+│   │   ├── routing/
+│   │   ├── suitability/
+│   │   ├── pricing/
+│   │   ├── dispatch/
+│   │   ├── deliveries/
+│   │   ├── tracking/
+│   │   ├── notifications/
+│   │   └── reports/
+│   │
+│   ├── middleware/
+│   ├── database/
+│   │   ├── migrations/
+│   │   ├── seeds/
+│   │   └── repositories/
+│   │
+│   ├── integrations/
+│   │   ├── openstreetmap/
+│   │   ├── valhalla/
+│   │   ├── storage/
+│   │   └── notifications/
+│   │
+│   ├── sockets/
+│   ├── jobs/
+│   ├── types/
+│   ├── utilities/
+│   └── tests/
+│
+└── package.json
+```
+
+Use a consistent module structure such as:
+
+```text
+products/
+├── product.routes.ts
+├── product.controller.ts
+├── product.service.ts
+├── product.repository.ts
+├── product.schema.ts
+├── product.types.ts
+└── product.test.ts
+```
+
+Keep controllers focused on HTTP requests and responses.
+
+Put business logic in services.
+
+Put database queries in repositories or an equivalent data-access layer.
+
+---
+
+# FRONTEND PROJECT STRUCTURE
+
+```text
+frontend/
+│
+├── src/
+│   ├── app/
+│   │   ├── (public)/
+│   │   ├── (auth)/
+│   │   ├── (buyer)/
+│   │   ├── (supplier)/
+│   │   ├── (transport)/
+│   │   ├── (admin)/
+│   │   ├── (dispatcher)/
+│   │   └── (driver)/
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── layout/
+│   │   ├── maps/
+│   │   ├── tables/
+│   │   ├── forms/
+│   │   ├── marketplace/
+│   │   └── logistics/
+│   │
+│   ├── features/
+│   │   ├── authentication/
+│   │   ├── products/
+│   │   ├── suppliers/
+│   │   ├── orders/
+│   │   ├── quotations/
+│   │   ├── maps/
+│   │   ├── vehicles/
+│   │   ├── pricing/
+│   │   ├── dispatch/
+│   │   └── tracking/
+│   │
+│   ├── lib/
+│   │   ├── api/
+│   │   ├── auth/
+│   │   ├── maps/
+│   │   ├── formatting/
+│   │   └── utilities/
+│   │
+│   ├── hooks/
+│   ├── types/
+│   └── styles/
+│
+└── package.json
+```
+
+---
+
+# EXTERNAL SERVICE INTEGRATIONS
+
+## OpenStreetMap
+
+Use OpenStreetMap as the initial source of road and geographical data.
+
+The application should preserve the source and import date of geographical information.
+
+Do not assume all roads or restrictions in Nepal are mapped correctly.
+
+## MapLibre
+
+Use MapLibre GL JS for:
+- Map display.
+- Layers.
+- GeoJSON.
+- Markers.
+- Route drawing.
+- Feature selection.
+- Map interactions.
+
+## Valhalla
+
+Use Valhalla as the initial routing service.
+
+Keep it behind a routing adapter.
+
+Do not hardcode the routing provider into business logic.
+
+## GPS
+
+Use browser/mobile geolocation where available and permitted.
+
+The driver must be able to understand whether location permission is enabled and whether tracking is active.
+
+## Real-time updates
+
+Use Socket.IO or an equivalent WebSocket implementation for:
+- GPS updates.
+- Delivery status.
+- Dispatch changes.
+- Notifications.
+- Relevant dashboard updates.
+
+Authorise socket subscriptions by user and role.
+
+---
+
+# DATA LIMITATIONS
+
+The application is intended for Nepal.
+
+Do not assume:
+- Complete road data coverage.
+- Verified heavy-vehicle restrictions everywhere.
+- Complete bridge limits.
+- Accurate road widths.
+- Complete live traffic.
+- Universal fuel consumption.
+- Guaranteed delivery times.
+- Nationwide EV charging coverage.
+
+When data is missing, show unknown.
+
+When data is stale, show its age.
+
+When a route needs manual review, explain why.
+
+Never represent a missing value as a successful vehicle suitability check.
+
+---
+
+# DEVELOPMENT AND IMPLEMENTATION REQUIREMENTS
+
+Before implementation:
+
+1. Inspect the existing repository.
+2. Identify existing frontend and backend code.
+3. Identify the current framework versions.
+4. Inspect available Risegroup, Global Jobs and Sumeru references.
+5. Inspect existing assets and reusable components.
+6. Identify existing database configuration.
+7. Identify current authentication and API patterns.
+8. Map the business modules.
+9. Define the database relationships.
+10. Define API contracts.
+11. Establish the frontend design system.
+
+During implementation:
+
+- Preserve working code where possible.
+- Avoid unnecessary rewrites.
+- Use TypeScript across frontend and backend.
+- Keep frontend and backend separate.
+- Use database migrations.
+- Use PostgreSQL and PostGIS.
+- Keep business logic in backend services.
+- Keep API calls out of presentation components.
+- Use reusable UI components.
+- Use proper loading, empty, error and success states.
+- Implement functional forms and actions.
+- Use realistic development fixtures only when necessary.
+- Clearly distinguish development data from production data.
+- Do not leave primary navigation or buttons non-functional.
+- Do not use fake live GPS or fake production statistics.
+- Do not silently substitute mock calculations for real backend calculations.
+
+Where a third-party integration is unavailable, implement a clearly isolated adapter with an explicit unavailable or development state. Do not pretend the integration is operational.
+
+---
+
+# FINAL PRODUCT EXPECTATION
+
+Build a complete, integrated construction marketplace and logistics management platform.
+
+The result must contain:
+
+**Frontend**
+- Complete Next.js application.
+- Public website.
+- Marketplace.
+- Role-specific dashboards.
+- Map interface.
+- Route planning.
+- Delivery calculator.
+- Vehicle comparison.
+- Dispatch interface.
+- Driver mobile experience.
+- Reporting.
+
+**Backend**
+- Node.js and Express API.
+- TypeScript modules.
+- Authentication and role permissions.
+- Marketplace logic.
+- Inventory.
+- Orders.
+- Quotations.
+- Vehicle management.
+- Road data.
+- Routing integration.
+- Suitability engine.
+- Delivery pricing engine.
+- Dispatch.
+- GPS processing.
+- Real-time updates.
+- Reports.
+
+**Database**
+- PostgreSQL.
+- PostGIS.
+- Relational schema.
+- Geospatial entities.
+- Migrations.
+- Seed data.
+- Historical records.
+- Versioned rates and quotations.
+
+The application must be designed as one coherent product, not separate disconnected modules.
+
+The marketplace should be commercially attractive.
+
+The dashboards should be operationally useful.
+
+The map should function as a real geographical workspace.
+
+The pricing engine should provide transparent calculations.
+
+The suitability engine should explain its decisions.
+
+The dispatch system should support real delivery operations.
+
+The driver interface should be practical in field conditions.
+
+The complete product should look and behave like professionally engineered enterprise software for a real construction and logistics business.
+
+**Do not stop after generating the design or project structure. Implement the actual frontend, backend, database schema, migrations, API endpoints, business logic and integrations described in this specification.**
+
+# END OF FULL-STACK PROJECT SPECIFICATION
