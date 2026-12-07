@@ -21,6 +21,7 @@ const OSM_STYLE: maplibregl.StyleSpecification = {
       type: "raster",
       tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
+      maxzoom: 19,
       attribution: "© OpenStreetMap contributors",
     },
   },
@@ -158,6 +159,7 @@ export function MapCanvas({
       style: OSM_STYLE,
       center: [center.lng, center.lat],
       zoom,
+      maxZoom: 20,
       attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");

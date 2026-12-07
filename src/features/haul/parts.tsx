@@ -2,6 +2,8 @@
 import * as React from "react";
 import { ArrowDown, Factory, Flag, Repeat, TriangleAlert, Truck } from "lucide-react";
 import { MapCanvas, type MapMarker } from "@/components/maps/map";
+import { useNetwork } from "@/lib/api/haul-hooks";
+import { roadNetwork } from "@/mocks/geo";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -66,6 +68,15 @@ export function roadsLayer(segments: RoadSegment[]): GeoJSON.FeatureCollection {
       geometry: { type: "LineString", coordinates: flip(s.geometry as [number, number][]) },
     })),
   };
+}
+
+/** Every road with a known condition: the valley streets plus the national network. */
+export function useAllRoads(): GeoJSON.FeatureCollection {
+  const { data: network } = useNetwork();
+  return React.useMemo(
+    () => ({ type: "FeatureCollection", features: [...roadNetwork.features, ...(network ? roadsLayer(network.segments).features : [])] }),
+    [network],
+  );
 }
 
 export function planLine(plan: RoutePlan | null | undefined): GeoJSON.LineString | null {

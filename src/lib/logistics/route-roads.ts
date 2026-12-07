@@ -111,6 +111,19 @@ export function routeConditions<R extends Pick<RoadState, "line" | "toleranceM">
   return out;
 }
 
+/** Road-condition features cut to the stretches each route drives, ready for a map layer. */
+export function conditionsAlong(routes: Pt[][], roads: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
+  const candidates = roads.features.flatMap((f) =>
+    f.geometry.type === "LineString" ? [{ f, line: f.geometry.coordinates, toleranceM: Number(f.properties?.toleranceM ?? 150) }] : [],
+  );
+  return {
+    type: "FeatureCollection",
+    features: routes.flatMap((route) =>
+      routeConditions(route, roadsOnRoute(route, candidates)).map(({ road, line }): GeoJSON.Feature => ({ ...road.f, geometry: { type: "LineString", coordinates: line } })),
+    ),
+  };
+}
+
 const GRADES = ["good", "fair", "poor", "very_poor"] as const;
 
 /** No surveyed road on the route leaves the condition unknown, never assumed good. */

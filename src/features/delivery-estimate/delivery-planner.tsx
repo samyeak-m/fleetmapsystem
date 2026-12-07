@@ -5,13 +5,12 @@ import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { ClipboardList, LocateFixed, MapPin, Undo2, X, Plus, Route, Trash2, TriangleAlert, Truck, Warehouse as WarehouseIcon } from "lucide-react";
 import type { DeliveryEstimate, LatLng, Product, Warehouse } from "@/types";
 import { MapCanvas, type MapMarker, type RouteChoice } from "@/components/maps/map";
-import { DISTRICT_CENTRES, placeName, roadNetwork, routeOnRoads, routeOptions, VALLEY_CENTER, type RouteOption } from "@/mocks/geo";
+import { DISTRICT_CENTRES, placeName, routeOnRoads, routeOptions, VALLEY_CENTER, type RouteOption } from "@/mocks/geo";
 import { MAX_VIA, insertVia } from "@/lib/logistics/via";
-import { roadsOnRoute, routeConditions } from "@/lib/logistics/route-roads";
+import { conditionsAlong } from "@/lib/logistics/route-roads";
 import { useOrder, useProducts, useSettings, useWarehouses, useCalculateDeliveries } from "@/lib/api/hooks";
 import { JOBS } from "@/features/driver/jobs";
-import { useNetwork } from "@/lib/api/haul-hooks";
-import { roadsLayer } from "@/features/haul/parts";
+import { useAllRoads } from "@/features/haul/parts";
 import { ROUTE_COLORS } from "@/components/maps/route-colors";
 import type { DeliveryResult } from "@/lib/api/types";
 import { combineCargo, type CargoLine } from "@/lib/logistics/cargo";
@@ -82,11 +81,7 @@ export function DeliveryPlanner({
 
   const products = productList?.items ?? [];
   const [lines, setLines] = React.useState<Line[]>([{ key: 0, productId: fixedProduct?.id ?? "", qty: String(fixedProduct?.minOrderQty ?? 1) }]);
-  const { data: network } = useNetwork();
-  const roads = React.useMemo<GeoJSON.FeatureCollection>(
-    () => ({ type: "FeatureCollection", features: [...roadNetwork.features, ...(network ? roadsLayer(network.segments).features : [])] }),
-    [network],
-  );
+  const roads = useAllRoads();
   const [destination, setDestination] = React.useState<(LatLng & { label: string }) | null>(null);
   const [located, setLocated] = React.useState<LatLng | null>(null);
   const [locating, setLocating] = React.useState(false);
@@ -175,17 +170,10 @@ export function DeliveryPlanner({
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const [routes, alternatives] = React.useMemo(() => splitRoutes(results, options, runIds, picks), [results, options, runIds, picks]);
   const [hovered, setHovered] = React.useState<string | null>(null);
-  const mapRoads = React.useMemo<GeoJSON.FeatureCollection>(() => {
-    if (!editableRoute) return roads;
-    const shown = [...(routes?.coordinates ?? []), ...alternatives.map((a) => a.line)];
-    const candidates = roads.features.map((f) => ({ f, line: (f.geometry as GeoJSON.LineString).coordinates, toleranceM: Number(f.properties?.toleranceM ?? 150) }));
-    return {
-      type: "FeatureCollection",
-      features: shown.flatMap((route) =>
-        routeConditions(route, roadsOnRoute(route, candidates)).map(({ road, line }): GeoJSON.Feature => ({ ...road.f, geometry: { type: "LineString", coordinates: line } })),
-      ),
-    };
-  }, [editableRoute, roads, routes, alternatives]);
+  const mapRoads = React.useMemo(
+    () => (editableRoute ? conditionsAlong([...(routes?.coordinates ?? []), ...alternatives.map((a) => a.line)], roads) : roads),
+    [editableRoute, roads, routes, alternatives],
+  );
 
   const setRunVia = (wid: string, pts: LatLng[]) => {
     calc.reset();
