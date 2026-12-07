@@ -40,13 +40,14 @@ import {
   useVehicles,
   useWarehouses,
 } from "@/lib/api/hooks";
-import { ROLE_LABEL } from "@/lib/auth/context";
+import { ROLE_LABEL, useAuth } from "@/lib/auth/context";
+import { PriceNotice } from "@/components/logistics/price-notice";
 import { formatNumber, sentenceFromSnake, unitLabel } from "@/lib/formatting";
 import { cn } from "@/lib/utils";
 
-type Option = { value: string; label: string };
+export type Option = { value: string; label: string };
 
-interface Field {
+export interface Field {
   name: string;
   label: string;
   type?: "text" | "email" | "number" | "tel" | "date";
@@ -65,7 +66,7 @@ interface Field {
   defaultValue?: string;
 }
 
-type Values = Record<string, string>;
+export type Values = Record<string, string>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -90,7 +91,7 @@ function check(f: Field, raw: string): string | null {
   return null;
 }
 
-function FormDialog({
+export function FormDialog({
   title,
   description,
   trigger,
@@ -98,6 +99,7 @@ function FormDialog({
   submitLabel,
   successMessage,
   onSubmit,
+  notice,
 }: {
   title: string;
   description: string;
@@ -106,6 +108,7 @@ function FormDialog({
   submitLabel: string;
   successMessage: string;
   onSubmit: (v: Values) => Promise<unknown>;
+  notice?: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -209,6 +212,7 @@ function FormDialog({
               </div>
             );
           })}
+          {notice ? <div className="col-span-2">{notice}</div> : null}
           <DialogFooter className="col-span-2 mt-2">
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
@@ -221,7 +225,7 @@ function FormDialog({
   );
 }
 
-const opts = <T extends string>(values: readonly T[], label: (v: T) => string = sentenceFromSnake): Option[] =>
+export const opts = <T extends string>(values: readonly T[], label: (v: T) => string = sentenceFromSnake): Option[] =>
   values.map((v) => ({ value: v, label: label(v) }));
 
 const UNITS: Unit[] = ["bag", "kg", "tonne", "m3", "piece", "trip", "hour", "day", "month"];
@@ -378,11 +382,17 @@ export function ReportRoadDialog({ reporter, variant }: { reporter: string; vari
   );
 }
 
+const NOT_ORDERED: Order["status"][] = ["draft", "cancelled", "rejected"];
+
 export function NewEnquiryDialog({ variant }: { variant?: "outline" }) {
   const { data } = useProducts({ perPage: 100 });
   const create = useCreateEnquiry();
+  const { user } = useAuth();
+  const { data: orders } = useOrders();
+  const repeat = !!orders?.some((o) => o.buyerId === user?.id && !NOT_ORDERED.includes(o.status));
   return (
     <FormDialog
+      notice={<PriceNotice repeat={repeat} />}
       title="New enquiry"
       description="The supplier replies with a quotation. Nothing is charged until you accept one."
       trigger={<AddButton label="New enquiry" variant={variant} />}

@@ -3,8 +3,9 @@ import * as React from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { createRoot } from "react-dom/client";
-import { Construction, Flag, Mountain, TriangleAlert, Truck, Warehouse, Waves, type LucideIcon } from "lucide-react";
+import { Construction, Container, Flag, Mountain, TriangleAlert, Truck, Warehouse, Waves, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ROUTE_COLORS } from "./route-colors";
 import type { LatLng } from "@/types";
 
 // Turbopack can't resolve maplibre's inline worker URL; serve the self-contained worker from /public.
@@ -37,9 +38,11 @@ const CONDITION: Record<string, { color: string; label: string; icon?: LucideIco
   under_construction: { color: "#c54d43", label: "Roadworks or closure", icon: Construction },
   landslide: { color: "#c54d43", label: "Landslide reported", icon: Mountain },
   flooded: { color: "#35607d", label: "Flooded", icon: Waves },
+  caution: { color: "#c58a32", label: "Caution" },
+  difficult: { color: "#a35a2a", label: "Difficult road", icon: TriangleAlert },
+  blocked: { color: "#c54d43", label: "Blocked", icon: Construction },
 };
 const DEFAULT_ROAD = { color: "#6b7a86", label: "Unrated road" };
-const ROUTE_COLOR = "#e87532";
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const STATE_NOTE: Record<string, string> = { active_closure: "active closure", unverified: "unverified report" };
 
@@ -48,14 +51,14 @@ export interface MapMarker {
   lng: number;
   lat: number;
   label: string;
-  kind: "warehouse" | "pickup" | "destination" | "vehicle";
+  kind: "warehouse" | "pickup" | "destination" | "vehicle" | "yard";
 }
 
 export interface MapCanvasProps {
   center?: LatLng;
   zoom?: number;
   markers?: MapMarker[];
-  route?: GeoJSON.LineString | null;
+  route?: GeoJSON.LineString | GeoJSON.MultiLineString | null;
   roads?: GeoJSON.FeatureCollection | null;
   showRoads?: boolean;
   onPick?: (p: LatLng) => void;
@@ -69,6 +72,7 @@ const MARKER: Record<MapMarker["kind"], { color: string; label: string; icon: Lu
   pickup: { color: "#287c61", label: "Pickup warehouse", icon: Warehouse },
   destination: { color: "#e87532", label: "Delivery site", icon: Flag },
   vehicle: { color: "#35607d", label: "Vehicle", icon: Truck },
+  yard: { color: "#5a4f7c", label: "Transfer yard", icon: Container },
 };
 
 const BADGE = { md: ["size-8", "size-4"], sm: ["size-6", "size-3.5"], xs: ["size-5 border", "size-3"] } as const;
@@ -157,7 +161,10 @@ export function MapCanvas({
         type: "line",
         source: "route",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ROUTE_COLOR, "line-width": 5 },
+        paint: {
+          "line-color": ["match", ["get", "i"], ...ROUTE_COLORS.flatMap((c, i) => [i, c]), ROUTE_COLORS[0]] as unknown as maplibregl.ExpressionSpecification,
+          "line-width": 5,
+        },
       });
       setReady(true);
     });
@@ -197,30 +204,35 @@ export function MapCanvas({
     if (!map || !ready) return;
     const src = map.getSource("route") as maplibregl.GeoJSONSource | undefined;
     if (!src) return;
-    if (!route || route.coordinates.length < 2) {
+    const lines = !route ? [] : route.type === "LineString" ? [route.coordinates] : route.coordinates.filter((l) => l.length >= 2);
+    if (!route || !lines.length || lines[0].length < 2) {
       src.setData({ type: "FeatureCollection", features: [] });
       return;
     }
-    const coords = route.coordinates;
+    const coords = lines.flat();
     const b = coords.reduce(
       (acc, c) => acc.extend(c as [number, number]),
       new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
     );
     map.fitBounds(b, { padding: 70, maxZoom: 14, duration: reduceMotion() ? 0 : 500 });
+    const draw = (p: number) =>
+      src.setData({
+        type: "FeatureCollection",
+        features: lines.map((l, i) => ({
+          type: "Feature",
+          properties: { i: i % ROUTE_COLORS.length },
+          geometry: { type: "LineString", coordinates: l.slice(0, Math.max(2, Math.ceil(p * l.length))) },
+        })),
+      });
     if (reduceMotion()) {
-      src.setData({ type: "Feature", geometry: route, properties: {} });
+      draw(1);
     } else {
       const start = performance.now();
       const dur = 600;
       let raf = 0;
       const tick = (t: number) => {
         const p = Math.min(1, (t - start) / dur);
-        const n = Math.max(2, Math.ceil(p * coords.length));
-        src.setData({
-          type: "Feature",
-          properties: {},
-          geometry: { type: "LineString", coordinates: coords.slice(0, n) },
-        });
+        draw(p);
         if (p < 1) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
@@ -271,8 +283,10 @@ export function MapCanvas({
           ))}
           {hasRoute ? (
             <li className="flex items-center gap-1.5">
-              <span className="h-1.5 w-5 rounded-full" style={{ background: ROUTE_COLOR }} />
-              Delivery route
+              {ROUTE_COLORS.slice(0, route?.type === "MultiLineString" ? Math.min(route.coordinates.length, ROUTE_COLORS.length) : 1).map((c) => (
+                <span key={c} className="h-1.5 w-5 rounded-full" style={{ background: c }} />
+              ))}
+              {route?.type === "MultiLineString" && route.coordinates.length > 1 ? "Delivery routes" : "Delivery route"}
             </li>
           ) : null}
           {conditions.map((k) => {

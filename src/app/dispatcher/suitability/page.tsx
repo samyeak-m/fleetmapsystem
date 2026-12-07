@@ -40,7 +40,7 @@ export default function DispatcherSuitabilityPage() {
   const order: Order | undefined = queue.find((o) => o.id === picked) ?? queue[0];
 
   const product = order && catalogue?.items.find((p) => p.name === order.productName && p.supplierName === order.supplierName);
-  const cargo = product && order ? estimateCargo(product, order.quantity) : { weightKg: null, maxDimensionM: null, indivisible: false };
+  const cargo = product && order ? estimateCargo(product, order.quantity) : { weightKg: null, maxDimensionM: null, indivisible: false, heaviestPieceKg: null };
   const summary = summariseRoads(roads ?? []);
   const results = (vehicles ?? [])
     .map((v) => ({ v, r: evaluateSuitability(v, cargo, summary) }))

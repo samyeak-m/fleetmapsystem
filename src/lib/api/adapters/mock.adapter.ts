@@ -17,9 +17,34 @@ import {
 import { buildOverview } from "@/mocks/overview";
 import { ApiError } from "@/lib/api/http-client";
 import { sentenceFromSnake, unitLabel } from "@/lib/formatting";
-import { routeOnRoads } from "@/mocks/geo";
-import { evaluateSuitability, summariseRoads } from "@/lib/logistics/suitability";
+import { roadNetwork, routeOnRoads } from "@/mocks/geo";
+import { evaluateSuitability, tripsFor } from "@/lib/logistics/suitability";
+import { roadsOnRoute, summariseRoute, type RoadState } from "@/lib/logistics/route-roads";
+import { db } from "@/lib/network/store";
 import { computeEstimate } from "@/lib/logistics/pricing";
+
+const GRADE: Record<string, RoadState["grade"]> = { good: "good", fair: "fair", poor: "poor", very_poor: "very_poor", damaged: "very_poor", caution: "fair", difficult: "poor" };
+const NATIONAL_LABEL = { good: "Good road", caution: "Caution", difficult: "Difficult road", blocked: "Blocked" };
+
+/** Valley roads (with any newer report on the same road) and the national network, as one list to test a route against. */
+function knownRoads(): RoadState[] {
+  const valley = roadNetwork.features.map((f) => {
+    const name = String(f.properties?.name);
+    const report = roadConditions.find((r) => r.roadName.startsWith(name) && r.state !== "historical" && r.state !== "expired");
+    const condition = report?.condition ?? f.properties?.condition;
+    const state = report?.state ?? f.properties?.state;
+    return {
+      name, line: (f.geometry as GeoJSON.LineString).coordinates, toleranceM: 150, grade: GRADE[condition] ?? null,
+      closed: state === "active_closure", unverified: state === "unverified", label: sentenceFromSnake(condition),
+    };
+  });
+  const national = db().segments.map((s) => ({
+    name: s.name, line: s.geometry.map(([lat, lng]) => [lng, lat]), toleranceM: s.geometry_source === "osm_routed" ? 300 : 3000,
+    grade: GRADE[s.road_condition] ?? null, closed: s.road_condition === "blocked" || s.passability === "blocked", unverified: false,
+    label: NATIONAL_LABEL[s.road_condition],
+  }));
+  return [...valley, ...national];
+}
 
 const delay = (ms = 260) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,6 +72,8 @@ const DISPATCHABLE = ["confirmed", "awaiting_dispatch"];
 const LICENCE = /^[A-Z0-9-]{6,20}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ANSWERABLE = ["enquiry_submitted", "awaiting_supplier"];
+// ponytail: the demo session is always Anita's buyer account; the real API takes the buyer from the auth session, never the request body.
+const DEMO_BUYER_ID = "u1";
 const STOCK = ["in_stock", "low_stock", "made_to_order", "out_of_stock"];
 const MANUAL_AVAILABILITY = ["available", "reserved", "under_maintenance", "inactive"];
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -143,9 +170,12 @@ export const mockAdapter: Api = {
 
   async calculateDelivery(req: DeliveryRequest): Promise<DeliveryResult> {
     await delay(650); // engines run on the backend in production
+    const { weightKg, heaviestPieceKg } = req.cargo;
+    if (weightKg != null && !(weightKg > 0 && Number.isFinite(weightKg))) invalid("Cargo weight must be more than 0 kg.");
+    if (heaviestPieceKg != null && weightKg != null && heaviestPieceKg > weightKg) invalid("A single piece can't weigh more than the whole load.");
     const { geometry, distanceKm, source } = await routeOnRoads(req.origin, req.destination);
     const durationMin = Math.round((distanceKm / 24) * 60);
-    const cond = summariseRoads(roadConditions);
+    const cond = summariseRoute(roadsOnRoute(geometry.coordinates, knownRoads()));
     const snapshotId = `road-snapshot@${new Date().toISOString().slice(0, 10)}`;
 
     const route = {
@@ -153,10 +183,7 @@ export const mockAdapter: Api = {
       geometry,
       distanceKm,
       durationMin,
-      warnings: [
-        cond.hasActiveClosure ? "An active closure affects part of the corridor." : null,
-        cond.hasUnverifiedHazard ? "An unverified landslide is reported near the route." : null,
-      ].filter(Boolean) as string[],
+      warnings: cond.warnings,
       source,
       calculatedAt: new Date().toISOString(),
       roadConditionSnapshotId: snapshotId,
@@ -168,10 +195,7 @@ export const mockAdapter: Api = {
 
     const estimates: DeliveryEstimate[] = pool.map((vehicle) => {
       const weight = req.cargo.weightKg;
-      let trips = 1;
-      if (weight != null && weight > vehicle.maxPayloadKg && !req.cargo.indivisible) {
-        trips = Math.ceil(weight / vehicle.maxPayloadKg);
-      }
+      const trips = tripsFor(vehicle, req.cargo);
       const suitability = evaluateSuitability(vehicle, req.cargo, cond);
       const pricing = computeEstimate({ vehicle, distanceKm, returnTrip: req.returnTrip, trips, rates });
       const remainingCapacityKg =
@@ -317,7 +341,7 @@ export const mockAdapter: Api = {
     const product = products.find((p) => p.id === input.productId) ?? invalid("Choose a product.");
     if (!(input.quantity >= product.minOrderQty)) invalid(`Minimum order is ${product.minOrderQty}.`);
     const order = {
-      id: uid("o"), code: `ORD-${2052 + orders.length}`, productName: product.name, supplierName: product.supplierName,
+      id: uid("o"), buyerId: DEMO_BUYER_ID, code: `ORD-${2052 + orders.length}`, productName: product.name, supplierName: product.supplierName,
       quantity: input.quantity, unit: product.unit, destinationDistrict: text(input.destinationDistrict, "District", 60),
       status: "enquiry_submitted" as const, total: null, createdAt: new Date().toISOString(),
     };
@@ -436,7 +460,7 @@ export const mockAdapter: Api = {
     const at = new Date();
     const total = Math.round(input.unitPrice * order.quantity * 100) / 100;
     const quotation = {
-      id: uid("q"), code: `QTN-${5522 + quotations.length}`, productName: order.productName, quantity: order.quantity,
+      id: uid("q"), buyerId: order.buyerId, code: `QTN-${5522 + quotations.length}`, productName: order.productName, quantity: order.quantity,
       unit: order.unit, destinationDistrict: order.destinationDistrict, currentVersion: 1, distanceKm: null, durationMin: null,
       warnings: [],
       versions: [{

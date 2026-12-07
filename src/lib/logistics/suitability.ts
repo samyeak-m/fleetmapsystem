@@ -11,8 +11,10 @@ export interface Cargo {
   weightKg: number | null;
   /** Largest single dimension in metres, or null when unknown. */
   maxDimensionM: number | null;
-  /** True for indivisible machinery (cannot be split across trips). */
+  /** True when the load holds a piece that can't be split across trips (machinery). */
   indivisible: boolean;
+  /** Weight of the heaviest piece that can't be split, or null when there is none or it is unknown. */
+  heaviestPieceKg: number | null;
 }
 
 export interface RouteConditionSummary {
@@ -40,7 +42,21 @@ export function summariseRoads(reports: RoadConditionReport[]): RouteConditionSu
   };
 }
 
-const RULES_VERSION = "suitability-rules@1.2.0";
+const RULES_VERSION = "suitability-rules@1.3.0";
+/** Same ceiling the national route engine uses before a run needs manual planning. */
+const MAX_TRIPS = 20;
+
+const kg = (n: number) => `${n.toLocaleString("en-IN")} kg`;
+
+const pieceOverPayload = (vehicle: Pick<Vehicle, "maxPayloadKg">, cargo: Cargo) =>
+  cargo.indivisible && (cargo.heaviestPieceKg ?? cargo.weightKg ?? 0) > vehicle.maxPayloadKg;
+
+/** Splittable cargo goes in payload-sized trips; a piece too heavy for the truck rides once and fails. */
+// ponytail: weight / payload is a lower bound once several machines share a load; bin-pack the pieces if mixed machine loads become common.
+export function tripsFor(vehicle: Pick<Vehicle, "maxPayloadKg">, cargo: Cargo): number {
+  if (cargo.weightKg == null || cargo.weightKg <= vehicle.maxPayloadKg || pieceOverPayload(vehicle, cargo)) return 1;
+  return Math.ceil(cargo.weightKg / vehicle.maxPayloadKg);
+}
 
 /** Rank for picking the final verdict. Unknown is never treated as safe. */
 function rank(s: SuitabilityCheck["status"]): number {
@@ -72,12 +88,23 @@ export function evaluateSuitability(
           ? "Cargo is within capacity but close to the payload limit."
           : "Cargo is within the vehicle payload.",
     });
-  } else {
+  } else if (pieceOverPayload(vehicle, cargo)) {
     checks.push({
       key: "payload",
       label: "Payload",
       status: "failed",
-      explanation: `Cargo (${cargo.weightKg} kg) exceeds vehicle payload (${vehicle.maxPayloadKg} kg).`,
+      explanation: `A piece of ${kg(cargo.heaviestPieceKg ?? cargo.weightKg)} can't be split and exceeds the vehicle payload (${kg(vehicle.maxPayloadKg)}).`,
+    });
+  } else {
+    const trips = tripsFor(vehicle, cargo);
+    checks.push({
+      key: "payload",
+      label: "Payload",
+      status: trips > MAX_TRIPS ? "warning" : "passed",
+      explanation:
+        trips > MAX_TRIPS
+          ? `Needs ${trips.toLocaleString("en-IN")} trips of up to ${kg(vehicle.maxPayloadKg)}. More than ${MAX_TRIPS} runs for one vehicle needs planning: split the order or add vehicles.`
+          : `Split into ${trips} trips of up to ${kg(vehicle.maxPayloadKg)} each.`,
     });
   }
 

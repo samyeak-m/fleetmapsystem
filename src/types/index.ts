@@ -242,6 +242,7 @@ export type OrderStatus =
 export interface Order {
   id: string;
   code: string;
+  buyerId: string;
   productName: string;
   supplierName: string;
   quantity: number;
@@ -266,6 +267,7 @@ export interface QuotationVersion {
 export interface Quotation {
   id: string;
   code: string;
+  buyerId: string;
   productName: string;
   quantity: number;
   unit: Unit;

@@ -59,8 +59,9 @@ export const useOrders = () => useQuery({ queryKey: qk.orders, queryFn: () => ap
 export const useQuotations = () =>
   useQuery({ queryKey: qk.quotations, queryFn: () => api.listQuotations() });
 
-export const useCalculateDelivery = () =>
-  useMutation({ mutationFn: (req: DeliveryRequest) => api.calculateDelivery(req) });
+/** One run per pickup; all go to the same site. */
+export const useCalculateDeliveries = () =>
+  useMutation({ mutationFn: (reqs: DeliveryRequest[]) => Promise.all(reqs.map((r) => api.calculateDelivery(r))) });
 
 export const useOverview = (role: Role) =>
   useQuery({ queryKey: qk.overview(role), queryFn: () => api.getOverview(role) });

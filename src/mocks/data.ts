@@ -207,19 +207,19 @@ export const roadConditions: RoadConditionReport[] = [
 ];
 
 export const orders: Order[] = [
-  { id: "o1", code: "ORD-2041", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 200, unit: "bag", destinationDistrict: "Lalitpur", status: "in_transit", total: 189600, createdAt: daysAgo(2), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
-  { id: "o2", code: "ORD-2038", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 3000, unit: "kg", destinationDistrict: "Kathmandu", status: "quotation_received", total: 402000, createdAt: daysAgo(4) },
-  { id: "o3", code: "ORD-2032", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 12, unit: "m3", destinationDistrict: "Bhaktapur", status: "delivered", total: 41400, createdAt: daysAgo(12), assignedVehicle: { id: "v2", registration: "BA 5 CHA 4420", typeLabel: "Mini truck" }, driverName: "Bikash Tamang", finishedAt: daysAgo(11) },
-  { id: "o4", code: "ORD-2050", productName: "20-tonne hydraulic excavator", supplierName: "Sagarmatha Equipment", quantity: 3, unit: "day", destinationDistrict: "Kathmandu", status: "awaiting_buyer_approval", total: null, createdAt: daysAgo(1) },
-  { id: "o5", code: "ORD-2051", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 8, unit: "m3", destinationDistrict: "Lalitpur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
-  { id: "o6", code: "ORD-2044", productName: "Machine-made brick", supplierName: "Newa Brick Works", quantity: 4000, unit: "piece", destinationDistrict: "Bhaktapur", status: "confirmed", total: 68000, createdAt: daysAgo(3) },
-  { id: "o7", code: "ORD-2046", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "awaiting_dispatch", total: 34500, createdAt: daysAgo(1) },
-  { id: "o8", code: "ORD-2027", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 150, unit: "bag", destinationDistrict: "Kathmandu", status: "delivered", total: 142500, createdAt: daysAgo(18), assignedVehicle: { id: "v3", registration: "BA 7 KHA 7781", typeLabel: "Light truck" }, driverName: "Bikash Tamang", finishedAt: daysAgo(17) },
-  { id: "o9", code: "ORD-2022", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 2000, unit: "kg", destinationDistrict: "Lalitpur", status: "delivered", total: 268000, createdAt: daysAgo(25), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: daysAgo(24) },
-  { id: "o10", code: "ORD-2019", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 6, unit: "m3", destinationDistrict: "Kavrepalanchok", status: "failed_delivery", total: 22800, createdAt: daysAgo(30), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: daysAgo(29) },
-  { id: "o11", code: "ORD-2047", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "assigned", total: 34500, createdAt: daysAgo(1), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
-  { id: "o12", code: "ORD-2049", productName: "PPC cement", supplierName: "Himalaya Cement Depot", quantity: 300, unit: "bag", destinationDistrict: "Kathmandu", status: "awaiting_supplier", total: null, createdAt: daysAgo(1) },
-  { id: "o13", code: "ORD-2048", productName: "Hollow concrete block 6\"", supplierName: "Newa Brick Works", quantity: 1200, unit: "piece", destinationDistrict: "Bhaktapur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
+  { id: "o1", buyerId: "u1", code: "ORD-2041", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 200, unit: "bag", destinationDistrict: "Lalitpur", status: "in_transit", total: 189600, createdAt: daysAgo(2), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
+  { id: "o2", buyerId: "u2", code: "ORD-2038", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 3000, unit: "kg", destinationDistrict: "Kathmandu", status: "quotation_received", total: 402000, createdAt: daysAgo(4) },
+  { id: "o3", buyerId: "u2", code: "ORD-2032", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 12, unit: "m3", destinationDistrict: "Bhaktapur", status: "delivered", total: 41400, createdAt: daysAgo(12), assignedVehicle: { id: "v2", registration: "BA 5 CHA 4420", typeLabel: "Mini truck" }, driverName: "Bikash Tamang", finishedAt: daysAgo(11) },
+  { id: "o4", buyerId: "u1", code: "ORD-2050", productName: "20-tonne hydraulic excavator", supplierName: "Sagarmatha Equipment", quantity: 3, unit: "day", destinationDistrict: "Kathmandu", status: "awaiting_buyer_approval", total: null, createdAt: daysAgo(1) },
+  { id: "o5", buyerId: "u1", code: "ORD-2051", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 8, unit: "m3", destinationDistrict: "Lalitpur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
+  { id: "o6", buyerId: "u10", code: "ORD-2044", productName: "Machine-made brick", supplierName: "Newa Brick Works", quantity: 4000, unit: "piece", destinationDistrict: "Bhaktapur", status: "confirmed", total: 68000, createdAt: daysAgo(3) },
+  { id: "o7", buyerId: "u10", code: "ORD-2046", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "awaiting_dispatch", total: 34500, createdAt: daysAgo(1) },
+  { id: "o8", buyerId: "u1", code: "ORD-2027", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 150, unit: "bag", destinationDistrict: "Kathmandu", status: "delivered", total: 142500, createdAt: daysAgo(18), assignedVehicle: { id: "v3", registration: "BA 7 KHA 7781", typeLabel: "Light truck" }, driverName: "Bikash Tamang", finishedAt: daysAgo(17) },
+  { id: "o9", buyerId: "u2", code: "ORD-2022", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 2000, unit: "kg", destinationDistrict: "Lalitpur", status: "delivered", total: 268000, createdAt: daysAgo(25), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: daysAgo(24) },
+  { id: "o10", buyerId: "u11", code: "ORD-2019", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 6, unit: "m3", destinationDistrict: "Kavrepalanchok", status: "failed_delivery", total: 22800, createdAt: daysAgo(30), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: daysAgo(29) },
+  { id: "o11", buyerId: "u1", code: "ORD-2047", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "assigned", total: 34500, createdAt: daysAgo(1), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
+  { id: "o12", buyerId: "u10", code: "ORD-2049", productName: "PPC cement", supplierName: "Himalaya Cement Depot", quantity: 300, unit: "bag", destinationDistrict: "Kathmandu", status: "awaiting_supplier", total: null, createdAt: daysAgo(1) },
+  { id: "o13", buyerId: "u2", code: "ORD-2048", productName: "Hollow concrete block 6\"", supplierName: "Newa Brick Works", quantity: 1200, unit: "piece", destinationDistrict: "Bhaktapur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
 ];
 
 export const drivers: Driver[] = [
@@ -232,7 +232,7 @@ export const drivers: Driver[] = [
 
 export const quotations: Quotation[] = [
   {
-    id: "q1", code: "QTN-5521", productName: "TMT rebar 16 mm", quantity: 3000, unit: "kg",
+    id: "q1", buyerId: "u2", code: "QTN-5521", productName: "TMT rebar 16 mm", quantity: 3000, unit: "kg",
     destinationDistrict: "Kathmandu", currentVersion: 2, distanceKm: 8.4, durationMin: 34,
     warnings: ["Balaju bypass is under construction — allow extra time."],
     versions: [
@@ -251,7 +251,7 @@ export const quotations: Quotation[] = [
     ],
   },
   {
-    id: "q2", code: "QTN-5518", productName: "Machine-made brick", quantity: 4000, unit: "piece",
+    id: "q2", buyerId: "u10", code: "QTN-5518", productName: "Machine-made brick", quantity: 4000, unit: "piece",
     destinationDistrict: "Bhaktapur", currentVersion: 2, distanceKm: null, durationMin: null, warnings: [],
     versions: [
       { version: 1, total: 76000, createdAt: daysAgo(6), status: "superseded", validUntil: daysAgo(-1) },
@@ -260,7 +260,7 @@ export const quotations: Quotation[] = [
     components: [{ key: "materials", label: "Machine-made brick, 4,000 piece at NPR 17 per piece", amount: 68000 }],
   },
   {
-    id: "q3", code: "QTN-5509", productName: "White cement", quantity: 40, unit: "bag",
+    id: "q3", buyerId: "u1", code: "QTN-5509", productName: "White cement", quantity: 40, unit: "bag",
     destinationDistrict: "Lalitpur", currentVersion: 1, distanceKm: null, durationMin: null, warnings: [],
     versions: [{ version: 1, total: 66000, createdAt: daysAgo(10), status: "sent", validUntil: daysAgo(3) }],
     components: [{ key: "materials", label: "White cement, 40 bag at NPR 1,650 per bag", amount: 66000 }],
@@ -270,6 +270,8 @@ export const quotations: Quotation[] = [
 export const users: PlatformUser[] = [
   { id: "u1", name: "Anita Shrestha", email: "anita@demo.np", role: "buyer", active: true },
   { id: "u2", name: "Suman Karki", email: "suman@demo.np", role: "buyer", active: true },
+  { id: "u10", name: "Bishal Construction", email: "site@bishalconstruction.np", role: "buyer", active: true },
+  { id: "u11", name: "Gita Tamang", email: "gita@demo.np", role: "buyer", active: false },
   { id: "u3", name: "Himalaya Cement Depot", email: "sales@himalaya.np", role: "supplier", active: true },
   { id: "u4", name: "Everest Steel House", email: "info@evereststeel.np", role: "supplier", active: false },
   { id: "u5", name: "Valley Movers", email: "ops@valleymovers.np", role: "transport", active: true },

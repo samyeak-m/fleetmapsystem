@@ -23,6 +23,13 @@ import {
   FileBarChart,
   Navigation,
   Camera,
+  Map as MapIcon,
+  Inbox,
+  Combine,
+  BookUser,
+  Container,
+  SlidersHorizontal,
+  Calculator,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/types";
@@ -121,6 +128,24 @@ export const NAV: Record<Role, NavGroup[]> = {
         { href: "/dispatcher/exceptions", label: "Exceptions", icon: TriangleAlert },
       ],
     },
+    {
+      label: "Haulage desk",
+      items: [
+        { href: "/dispatcher/inquiries", label: "Inquiries", icon: Inbox },
+        { href: "/dispatcher/haul-orders", label: "Haulage orders", icon: Package },
+        { href: "/dispatcher/shipments", label: "Shipments", icon: Truck },
+        { href: "/dispatcher/clients", label: "Client book", icon: BookUser },
+      ],
+    },
+    {
+      label: "Nepal network",
+      items: [
+        { href: "/dispatcher/area", label: "Area covered", icon: MapIcon },
+        { href: "/dispatcher/routes", label: "Route intelligence", icon: Route },
+        { href: "/dispatcher/shared-loads", label: "Shared loads", icon: Combine },
+        { href: "/dispatcher/transfer-yards", label: "Transfer yards", icon: Container },
+      ],
+    },
   ],
   admin: [
     { items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }] },
@@ -128,6 +153,7 @@ export const NAV: Record<Role, NavGroup[]> = {
       label: "Marketplace",
       items: [
         { href: "/admin/users", label: "Users", icon: Users },
+        { href: "/admin/buyers", label: "Buyers", icon: UserRound },
         { href: "/admin/suppliers", label: "Suppliers", icon: Warehouse },
         { href: "/admin/products", label: "Products", icon: Package },
         { href: "/admin/categories", label: "Categories", icon: Tags },
@@ -140,6 +166,8 @@ export const NAV: Record<Role, NavGroup[]> = {
         { href: "/admin/roads", label: "Roads & conditions", icon: Route },
         { href: "/admin/rates", label: "Fuel & pricing rates", icon: Coins },
         { href: "/admin/dispatch", label: "Dispatch", icon: Navigation },
+        { href: "/admin/truck-limits", label: "Truck limits", icon: SlidersHorizontal },
+        { href: "/admin/haulage-pricing", label: "Haulage pricing", icon: Calculator },
       ],
     },
     {

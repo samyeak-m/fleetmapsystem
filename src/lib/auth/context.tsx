@@ -6,18 +6,19 @@ import type { Role } from "@/types";
  *  each dashboard. Replaced by a real cookie/JWT session (gobaldev pattern) with the backend. */
 
 export interface MockUser {
+  id: string;
   name: string;
   email: string;
   role: Role;
 }
 
 const DEFAULT_USERS: Record<Role, MockUser> = {
-  buyer: { name: "Anita Shrestha", email: "buyer@demo.np", role: "buyer" },
-  supplier: { name: "Himalaya Depot", email: "supplier@demo.np", role: "supplier" },
-  transport: { name: "Valley Movers", email: "transport@demo.np", role: "transport" },
-  dispatcher: { name: "Dispatch Desk", email: "dispatch@demo.np", role: "dispatcher" },
-  admin: { name: "Platform Admin", email: "admin@demo.np", role: "admin" },
-  driver: { name: "Ram Bahadur", email: "driver@demo.np", role: "driver" },
+  buyer: { id: "u1", name: "Anita Shrestha", email: "buyer@demo.np", role: "buyer" },
+  supplier: { id: "u3", name: "Himalaya Depot", email: "supplier@demo.np", role: "supplier" },
+  transport: { id: "u5", name: "Valley Movers", email: "transport@demo.np", role: "transport" },
+  dispatcher: { id: "u7", name: "Dispatch Desk", email: "dispatch@demo.np", role: "dispatcher" },
+  admin: { id: "u9", name: "Platform Admin", email: "admin@demo.np", role: "admin" },
+  driver: { id: "u8", name: "Ram Bahadur", email: "driver@demo.np", role: "driver" },
 };
 
 export const ROLE_HOME: Record<Role, string> = {

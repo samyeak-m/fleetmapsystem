@@ -48,9 +48,11 @@ export function VehicleEstimateCard({
               </span>
             ) : null}
             {estimate.remainingCapacityKg != null ? (
-              <span className="inline-flex items-center gap-1">
+              <span className={cn("inline-flex items-center gap-1", estimate.remainingCapacityKg < 0 && "text-destructive")}>
                 <Package className="size-3" />
-                {formatNumber(estimate.remainingCapacityKg)} kg spare
+                {estimate.remainingCapacityKg < 0
+                  ? `${formatNumber(-estimate.remainingCapacityKg)} kg over payload`
+                  : `${formatNumber(estimate.remainingCapacityKg)} kg spare`}
               </span>
             ) : null}
           </div>

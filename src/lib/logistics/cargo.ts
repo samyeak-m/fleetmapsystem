@@ -19,7 +19,7 @@ export function estimateCargo(product: Product, qty: number): Cargo {
   if (product.kind === "machinery") {
     const weightKg = parseLeadingNumber(specValue(product, "operating weight"));
     const lengthM = parseLeadingNumber(specValue(product, "transport length"));
-    return { weightKg, maxDimensionM: lengthM, indivisible: true };
+    return { weightKg, maxDimensionM: lengthM, indivisible: true, heaviestPieceKg: weightKg };
   }
 
   let weightKg: number | null;
@@ -42,5 +42,24 @@ export function estimateCargo(product: Product, qty: number): Cargo {
       weightKg = null; // piece / trip / hour / day / month — not weight-derivable here
   }
 
-  return { weightKg, maxDimensionM: null, indivisible: false };
+  return { weightKg, maxDimensionM: null, indivisible: false, heaviestPieceKg: null };
+}
+
+export interface CargoLine {
+  product: Product;
+  qty: number;
+}
+
+/** One load from several lines. Any unknown weight or machine length makes that total unknown. */
+export function combineCargo(lines: CargoLine[]): Cargo {
+  const parts = lines.map((l) => estimateCargo(l.product, l.qty));
+  const pieces = parts.filter((c) => c.indivisible);
+  const sum = (xs: (number | null)[]) => (xs.some((x) => x == null) ? null : xs.reduce<number>((a, x) => a + x!, 0));
+  const max = (xs: (number | null)[]) => (xs.some((x) => x == null) ? null : Math.max(...(xs as number[])));
+  return {
+    weightKg: parts.length ? sum(parts.map((c) => c.weightKg)) : null,
+    maxDimensionM: pieces.length ? max(pieces.map((c) => c.maxDimensionM)) : null,
+    indivisible: pieces.length > 0,
+    heaviestPieceKg: pieces.length ? max(pieces.map((c) => c.heaviestPieceKg)) : null,
+  };
 }
