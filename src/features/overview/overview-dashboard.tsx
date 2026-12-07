@@ -9,20 +9,17 @@ import { cn } from "@/lib/utils";
 
 export function ChartCard({
   title,
-  caption,
   className,
   children,
 }: {
   title: string;
-  caption: string;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className={cn("flex flex-col rounded-xl border border-border bg-card p-5 shadow-xs", className)}>
       <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="mt-0.5 text-xs text-muted-foreground">{caption}</p>
-      <div className="mt-5 min-h-0 flex-1">{children}</div>
+      <div className="mt-4 min-h-0 flex-1">{children}</div>
     </section>
   );
 }
@@ -80,7 +77,7 @@ export function OverviewDashboard({
       )}
 
       <div className={cn("grid gap-4", side && "lg:grid-cols-3")}>
-        <ChartCard title={trend.title} caption={trend.caption} className={cn(side && "lg:col-span-2", ranking && mix && "lg:row-span-2")}>
+        <ChartCard title={trend.title} className={cn(side && "lg:col-span-2", ranking && mix && "lg:row-span-2")}>
           <TimeChart
             points={trend.points}
             format={trend.format}
@@ -90,12 +87,12 @@ export function OverviewDashboard({
           />
         </ChartCard>
         {ranking ? (
-          <ChartCard title={ranking.title} caption={ranking.caption}>
+          <ChartCard title={ranking.title}>
             <RankedBars items={ranking.items} format={ranking.format} />
           </ChartCard>
         ) : null}
         {mix ? (
-          <ChartCard title={mix.title} caption={mix.caption}>
+          <ChartCard title={mix.title}>
             <SegmentBar parts={mix.parts} label={mix.title} />
           </ChartCard>
         ) : null}

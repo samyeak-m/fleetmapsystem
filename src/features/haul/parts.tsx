@@ -62,7 +62,7 @@ export function roadsLayer(segments: RoadSegment[]): GeoJSON.FeatureCollection {
     type: "FeatureCollection",
     features: segments.map((s) => ({
       type: "Feature",
-      properties: { name: s.name, condition: s.road_condition },
+      properties: { name: s.name, condition: s.road_condition, toleranceM: s.geometry_source === "osm_routed" ? 300 : 3000 },
       geometry: { type: "LineString", coordinates: flip(s.geometry as [number, number][]) },
     })),
   };
@@ -83,11 +83,13 @@ export function NetworkMap({
   segments,
   plan,
   yards = [],
+  extra,
   className,
 }: {
   segments: RoadSegment[];
   plan?: RoutePlan | null;
   yards?: TransferPoint[];
+  extra?: MapMarker[];
   className?: string;
 }) {
   const roads = React.useMemo(() => roadsLayer(segments), [segments]);
@@ -97,8 +99,8 @@ export function NetworkMap({
     if (plan?.from_location) out.push({ id: "from", lat: plan.from_location.latitude, lng: plan.from_location.longitude, label: plan.from_location.name, kind: "pickup" });
     if (plan?.to_location) out.push({ id: "to", lat: plan.to_location.latitude, lng: plan.to_location.longitude, label: plan.to_location.name, kind: "destination" });
     for (const t of plan?.transfers ?? []) out.push({ id: `t${t.after_leg_sequence}`, lat: t.latitude, lng: t.longitude, label: `Truck change: ${t.location_name}`, kind: "yard" });
-    return out;
-  }, [plan, yards]);
+    return extra ? [...out, ...extra] : out;
+  }, [plan, yards, extra]);
   return (
     <div className={cn("overflow-hidden rounded-xl border border-border", className)}>
       <MapCanvas center={NEPAL.center} zoom={NEPAL.zoom} roads={roads} route={route} markers={markers} className="size-full" />

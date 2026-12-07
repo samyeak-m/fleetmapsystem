@@ -3,7 +3,7 @@ import * as React from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { createRoot } from "react-dom/client";
-import { Construction, Container, Flag, Mountain, TriangleAlert, Truck, Warehouse, Waves, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CircleDot, Construction, Container, Flag, Mountain, TriangleAlert, Truck, Warehouse, Waves, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROUTE_COLORS } from "./route-colors";
 import type { LatLng } from "@/types";
@@ -51,16 +51,26 @@ export interface MapMarker {
   lng: number;
   lat: number;
   label: string;
-  kind: "warehouse" | "pickup" | "destination" | "vehicle" | "yard";
+  kind: "warehouse" | "pickup" | "destination" | "vehicle" | "vehicle_estimated" | "exchange" | "yard" | "via";
 }
+
+export type RouteChoice = { id: string; line: GeoJSON.Position[] };
+export const ALT_ROUTE_COLOR = "#3d8fe0";
 
 export interface MapCanvasProps {
   center?: LatLng;
   zoom?: number;
   markers?: MapMarker[];
   route?: GeoJSON.LineString | GeoJSON.MultiLineString | null;
+  /** Routes on offer but not chosen, drawn dashed under the chosen one. */
+  alternatives?: RouteChoice[] | null;
+  highlight?: string | null;
+  onHoverAlternative?: (id: string | null) => void;
+  onChooseAlternative?: (id: string) => void;
   roads?: GeoJSON.FeatureCollection | null;
   showRoads?: boolean;
+  /** Road conditions follow the route, so draw them over it at the same weight. */
+  roadsOnRoute?: boolean;
   onPick?: (p: LatLng) => void;
   /** Fly the camera here whenever it changes. */
   focus?: LatLng | null;
@@ -72,6 +82,9 @@ const MARKER: Record<MapMarker["kind"], { color: string; label: string; icon: Lu
   pickup: { color: "#287c61", label: "Pickup warehouse", icon: Warehouse },
   destination: { color: "#e87532", label: "Delivery site", icon: Flag },
   vehicle: { color: "#35607d", label: "Vehicle", icon: Truck },
+  vehicle_estimated: { color: "#8a99a6", label: "Vehicle, no GPS", icon: Truck },
+  exchange: { color: "#c58a32", label: "Truck change", icon: ArrowLeftRight },
+  via: { color: "#202a32", label: "Route point", icon: CircleDot },
   yard: { color: "#5a4f7c", label: "Transfer yard", icon: Container },
 };
 
@@ -112,8 +125,13 @@ export function MapCanvas({
   zoom = 11.5,
   markers = [],
   route = null,
+  alternatives = null,
+  highlight = null,
+  onHoverAlternative,
+  onChooseAlternative,
   roads = null,
   showRoads = true,
+  roadsOnRoute = false,
   onPick,
   focus = null,
   className,
@@ -121,10 +139,16 @@ export function MapCanvas({
   const ref = React.useRef<HTMLDivElement>(null);
   const mapRef = React.useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = React.useState(false);
-  const onPickRef = React.useRef(onPick);
+  const [only, setOnly] = React.useState<string | null>(null);
+  const conditions = showRoads && roads ? [...new Set(roads.features.map((f) => String(f.properties?.condition)))] : [];
+  const onlyCondition = only && conditions.includes(only) ? only : null;
+  // Over a route every condition at once would hide which route is chosen, so there they show on demand.
+  const roadsVisible = showRoads && !!roads && (!roadsOnRoute || !!onlyCondition);
+  const handlers = React.useRef({ onPick, onHoverAlternative, onChooseAlternative });
   React.useEffect(() => {
-    onPickRef.current = onPick;
-  }, [onPick]);
+    handlers.current = { onPick, onHoverAlternative, onChooseAlternative };
+  }, [onPick, onHoverAlternative, onChooseAlternative]);
+  const baseCursor = onPick ? "default" : "";
 
   // init
   React.useEffect(() => {
@@ -155,6 +179,28 @@ export function MapCanvas({
           ] as unknown as maplibregl.ExpressionSpecification,
         },
       });
+      map.addSource("alt-routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({
+        id: "alt-routes-line",
+        type: "line",
+        source: "alt-routes",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": ALT_ROUTE_COLOR, "line-width": 4, "line-opacity": 0.8, "line-dasharray": [1.2, 1.2] },
+      });
+      map.addLayer({
+        id: "alt-routes-hover",
+        type: "line",
+        source: "alt-routes",
+        layout: { "line-cap": "round", "line-join": "round" },
+        filter: ["==", ["get", "id"], ""],
+        paint: { "line-color": ALT_ROUTE_COLOR, "line-width": 6 },
+      });
+      map.addLayer({
+        id: "alt-routes-hit",
+        type: "line",
+        source: "alt-routes",
+        paint: { "line-color": ALT_ROUTE_COLOR, "line-width": 16, "line-opacity": 0 },
+      });
       map.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
         id: "route-line",
@@ -168,9 +214,25 @@ export function MapCanvas({
       });
       setReady(true);
     });
-    map.on("click", (e: maplibregl.MapMouseEvent) =>
-      onPickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }),
-    );
+    const altAt = (e: maplibregl.MapMouseEvent) =>
+      map.getLayer("alt-routes-hit") ? (map.queryRenderedFeatures(e.point, { layers: ["alt-routes-hit"] })[0]?.properties?.id as string | undefined) : undefined;
+    let hovered: string | undefined;
+    map.on("mousemove", (e: maplibregl.MapMouseEvent) => {
+      const id = altAt(e);
+      if (id === hovered) return;
+      hovered = id;
+      handlers.current.onHoverAlternative?.(id ?? null);
+      map.getCanvas().style.cursor = id && handlers.current.onChooseAlternative ? "pointer" : handlers.current.onPick ? "default" : "";
+    });
+    map.on("mouseout", () => {
+      if (hovered) handlers.current.onHoverAlternative?.(null);
+      hovered = undefined;
+    });
+    map.on("click", (e: maplibregl.MapMouseEvent) => {
+      const id = altAt(e);
+      if (id && handlers.current.onChooseAlternative) return handlers.current.onChooseAlternative(id);
+      handlers.current.onPick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+    });
     mapRef.current = map;
     return () => {
       map.remove();
@@ -181,8 +243,8 @@ export function MapCanvas({
 
   React.useEffect(() => {
     const map = mapRef.current;
-    if (map && ready) map.getCanvas().style.cursor = onPick ? "crosshair" : "";
-  }, [onPick, ready]);
+    if (map && ready) map.getCanvas().style.cursor = baseCursor;
+  }, [baseCursor, ready]);
 
   React.useEffect(() => {
     const map = mapRef.current;
@@ -195,8 +257,30 @@ export function MapCanvas({
     if (!map || !ready) return;
     const src = map.getSource("roads") as maplibregl.GeoJSONSource | undefined;
     src?.setData(roads ?? { type: "FeatureCollection", features: [] });
-    map.setLayoutProperty("roads-line", "visibility", showRoads && roads ? "visible" : "none");
-  }, [roads, showRoads, ready]);
+    map.setLayoutProperty("roads-line", "visibility", roadsVisible ? "visible" : "none");
+    map.setPaintProperty("roads-line", "line-width", roadsOnRoute ? 5 : 4);
+    if (roadsOnRoute) map.moveLayer("roads-line");
+    else map.moveLayer("roads-line", "alt-routes-line");
+  }, [roads, roadsVisible, roadsOnRoute, ready]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready) map.setFilter("roads-line", onlyCondition ? ["==", ["get", "condition"], onlyCondition] : null);
+  }, [onlyCondition, ready]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource("alt-routes") as maplibregl.GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: (alternatives ?? []).map((a) => ({ type: "Feature", properties: { id: a.id }, geometry: { type: "LineString", coordinates: a.line } })),
+    });
+  }, [alternatives, ready]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready) map.setFilter("alt-routes-hover", ["==", ["get", "id"], highlight ?? ""]);
+  }, [highlight, ready]);
 
   // route (animated grow)
   React.useEffect(() => {
@@ -253,8 +337,9 @@ export function MapCanvas({
   // hazard icons at the middle of each flagged road
   React.useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !showRoads || !roads) return;
+    if (!map || !ready || !roadsVisible || !roads) return;
     const removers = roads.features.flatMap((f) => {
+      if (onlyCondition && f.properties?.condition !== onlyCondition) return [];
       const c = CONDITION[f.properties?.condition];
       if (!c?.icon || f.geometry.type !== "LineString") return [];
       const [lng, lat] = f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)];
@@ -263,12 +348,10 @@ export function MapCanvas({
       return [mountMarker(map, lng, lat, label, <IconBadge icon={c.icon} color={c.color} size="sm" square />)];
     });
     return () => removers.forEach((r) => r());
-  }, [roads, showRoads, ready]);
+  }, [roads, roadsVisible, onlyCondition, ready]);
 
   const markerKinds = [...new Set(markers.map((m) => m.kind))];
-  const conditions =
-    showRoads && roads ? [...new Set(roads.features.map((f) => String(f.properties?.condition)))] : [];
-  const hasRoute = !!route && route.coordinates.length > 1;
+  const hasRoute = !!route && route.coordinates.length > (route.type === "MultiLineString" ? 0 : 1);
 
   return (
     <div className={cn("flex flex-col", className)}>
@@ -289,16 +372,38 @@ export function MapCanvas({
               {route?.type === "MultiLineString" && route.coordinates.length > 1 ? "Delivery routes" : "Delivery route"}
             </li>
           ) : null}
+          {alternatives?.length ? (
+            <li className="flex items-center gap-1.5">
+              <span className="h-0 w-5 border-t-2 border-dashed" style={{ borderColor: ALT_ROUTE_COLOR }} />
+              Other route options
+            </li>
+          ) : null}
           {conditions.map((k) => {
             const c = CONDITION[k] ?? DEFAULT_ROAD;
             return (
-              <li key={k} className="flex items-center gap-1.5">
-                {"icon" in c && c.icon ? (
-                  <IconBadge icon={c.icon} color={c.color} size="xs" square />
-                ) : (
-                  <span className="h-1 w-5 rounded-full" style={{ background: c.color }} />
-                )}
-                {c.label}
+              <li key={k}>
+                <button
+                  type="button"
+                  aria-pressed={onlyCondition === k}
+                  title={
+                    onlyCondition === k
+                      ? roadsOnRoute ? "Hide road conditions" : "Show all road conditions"
+                      : roadsOnRoute ? `Show ${c.label.toLowerCase()} on the route` : `Show only ${c.label.toLowerCase()}`
+                  }
+                  onClick={() => setOnly(onlyCondition === k ? null : k)}
+                  className={cn(
+                    "-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-muted hover:text-foreground",
+                    onlyCondition === k && "bg-muted font-medium text-foreground",
+                    onlyCondition && onlyCondition !== k && "opacity-40",
+                  )}
+                >
+                  {"icon" in c && c.icon ? (
+                    <IconBadge icon={c.icon} color={c.color} size="xs" square />
+                  ) : (
+                    <span className="h-1 w-5 rounded-full" style={{ background: c.color }} />
+                  )}
+                  {c.label}
+                </button>
               </li>
             );
           })}

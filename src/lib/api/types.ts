@@ -31,6 +31,7 @@ import type {
   NewRate,
   NewSupplier,
   PlatformSettings,
+  VehiclePosition,
 } from "@/types";
 import type { Cargo } from "@/lib/logistics/suitability";
 
@@ -54,6 +55,8 @@ export interface DeliveryRequest {
   cargo: Cargo;
   returnTrip: boolean;
   vehicleIds?: string[];
+  /** Points the route must pass, in order, set by a dispatcher steering around a blockage. */
+  via?: LatLng[];
 }
 
 export interface DeliveryResult {
@@ -104,4 +107,8 @@ export interface Api {
 
   getSettings(): Promise<PlatformSettings>;
   updateSettings(input: PlatformSettings): Promise<PlatformSettings>;
+
+  reportLocation(input: VehiclePosition): Promise<VehiclePosition>;
+  /** Latest fix per vehicle. */
+  listVehiclePositions(): Promise<VehiclePosition[]>;
 }

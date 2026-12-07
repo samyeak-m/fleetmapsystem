@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { ClipboardCheck, PackageCheck, Route, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ const QUEUE = ["confirmed", "awaiting_dispatch", "quotation_received", "awaiting
 const ICONS = { queue: <ClipboardCheck />, transit: <Route />, today: <PackageCheck />, exceptions: <TriangleAlert /> };
 
 export default function DispatcherQueue() {
+  const href = useWorkspaceHref();
   const { data, isLoading } = useOrders();
   const queue = data?.filter((o) => QUEUE.includes(o.status)) ?? [];
 
@@ -28,7 +30,7 @@ export default function DispatcherQueue() {
         action={
           <div className="flex flex-wrap gap-2">
             <ReportRoadDialog reporter="Dispatcher" variant="outline" />
-            <Button asChild><Link href="/dispatcher/planning"><Route className="size-4" /> Plan a delivery</Link></Button>
+            <Button asChild><Link href={href("/dispatcher/planning")}><Route className="size-4" /> Plan a delivery</Link></Button>
           </div>
         }
       />
@@ -64,7 +66,7 @@ export default function DispatcherQueue() {
                     <TableCell>{o.destinationDistrict}</TableCell>
                     <TableCell><OrderStatusBadge status={o.status} /></TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="outline" asChild><Link href="/dispatcher/planning">Analyse</Link></Button>
+                      <Button size="sm" variant="outline" asChild><Link href={href(`/dispatcher/planning?order=${encodeURIComponent(o.code)}`)}>Analyse</Link></Button>
                     </TableCell>
                   </TableRow>
                 ))}

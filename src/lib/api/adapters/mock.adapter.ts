@@ -1,5 +1,5 @@
 import type { Api, DeliveryRequest, DeliveryResult, ProductQuery } from "@/lib/api/types";
-import type { DeliveryEstimate, Paginated } from "@/types";
+import type { DeliveryEstimate, Paginated, VehiclePosition } from "@/types";
 import {
   categories,
   drivers,
@@ -20,6 +20,7 @@ import { sentenceFromSnake, unitLabel } from "@/lib/formatting";
 import { roadNetwork, routeOnRoads } from "@/mocks/geo";
 import { evaluateSuitability, tripsFor } from "@/lib/logistics/suitability";
 import { roadsOnRoute, summariseRoute, type RoadState } from "@/lib/logistics/route-roads";
+import { MAX_VIA } from "@/lib/logistics/via";
 import { db } from "@/lib/network/store";
 import { computeEstimate } from "@/lib/logistics/pricing";
 
@@ -47,6 +48,17 @@ function knownRoads(): RoadState[] {
 }
 
 const delay = (ms = 260) => new Promise((r) => setTimeout(r, ms));
+
+// ponytail: only the last fix per vehicle, kept in localStorage so a driver tab and a dispatch tab in one browser share it; history and Socket.IO push come with the backend.
+export const POSITIONS_KEY = "cml.mock.positions";
+function readPositions(): Record<string, VehiclePosition> {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    return JSON.parse(localStorage.getItem(POSITIONS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
 
 /** Mirrors backend validation so the UI handles a 422 the same way in both modes. */
 function invalid(message: string): never {
@@ -173,7 +185,10 @@ export const mockAdapter: Api = {
     const { weightKg, heaviestPieceKg } = req.cargo;
     if (weightKg != null && !(weightKg > 0 && Number.isFinite(weightKg))) invalid("Cargo weight must be more than 0 kg.");
     if (heaviestPieceKg != null && weightKg != null && heaviestPieceKg > weightKg) invalid("A single piece can't weigh more than the whole load.");
-    const { geometry, distanceKm, source } = await routeOnRoads(req.origin, req.destination);
+    const via = req.via ?? [];
+    if (via.length > MAX_VIA) invalid(`A route can pass at most ${MAX_VIA} points.`);
+    if (via.some((p) => !Number.isFinite(p?.lat) || !Number.isFinite(p?.lng) || Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180)) invalid("A route point is outside the map.");
+    const { geometry, distanceKm, source } = await routeOnRoads(req.origin, req.destination, via);
     const durationMin = Math.round((distanceKm / 24) * 60);
     const cond = summariseRoute(roadsOnRoute(geometry.coordinates, knownRoads()));
     const snapshotId = `road-snapshot@${new Date().toISOString().slice(0, 10)}`;
@@ -487,6 +502,34 @@ export const mockAdapter: Api = {
     return { ...product };
   },
 
+  async reportLocation(input) {
+    await delay(80);
+    const at = Date.parse(input.at);
+    if (!input.vehicleId?.trim() || !input.deliveryId?.trim() || !input.driverId?.trim()) invalid("Location needs a vehicle, driver and delivery.");
+    if (!Number.isFinite(input.lat) || Math.abs(input.lat) > 90 || !Number.isFinite(input.lng) || Math.abs(input.lng) > 180) invalid("Location is outside the map.");
+    if (!Number.isFinite(input.accuracy) || input.accuracy < 0) invalid("Location accuracy is missing.");
+    if (!Number.isFinite(at) || at > Date.now() + 60_000) invalid("Location time is invalid.");
+    const fix: VehiclePosition = {
+      vehicleId: input.vehicleId,
+      driverId: input.driverId,
+      deliveryId: input.deliveryId,
+      lat: input.lat,
+      lng: input.lng,
+      accuracy: input.accuracy,
+      speedKmh: Number.isFinite(input.speedKmh) ? input.speedKmh : null,
+      heading: Number.isFinite(input.heading) ? input.heading : null,
+      at: new Date(at).toISOString(),
+    };
+    const all = readPositions();
+    if (all[fix.vehicleId] && Date.parse(all[fix.vehicleId].at) > at) return all[fix.vehicleId];
+    all[fix.vehicleId] = fix;
+    localStorage.setItem(POSITIONS_KEY, JSON.stringify(all));
+    return fix;
+  },
+  async listVehiclePositions() {
+    await delay(80);
+    return Object.values(readPositions());
+  },
   async getSettings() {
     await delay(160);
     return { ...settings };

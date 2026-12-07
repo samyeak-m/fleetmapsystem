@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { ChevronRight, Route, ShieldCheck } from "lucide-react";
 import type { Order, SuitabilityVerdict } from "@/types";
 import { PageHeader } from "@/components/layout/page-header";
@@ -30,6 +31,7 @@ const COLUMNS = [
 const RANK: Record<SuitabilityVerdict, number> = { feasible: 0, warning: 1, not_feasible: 2 };
 
 export default function DispatcherSuitabilityPage() {
+  const href = useWorkspaceHref();
   const { data: orders, isLoading } = useOrders();
   const { data: catalogue } = useProducts({ perPage: 100 });
   const { data: vehicles } = useVehicles();
@@ -51,7 +53,7 @@ export default function DispatcherSuitabilityPage() {
       <PageHeader
         title="Suitability"
         description="Check every vehicle in the fleet against one order's load and today's road reports."
-        action={<Button asChild><Link href="/dispatcher/planning"><Route className="size-4" /> Plan a delivery</Link></Button>}
+        action={<Button asChild><Link href={href("/dispatcher/planning")}><Route className="size-4" /> Plan a delivery</Link></Button>}
       />
 
       {isLoading ? (

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Star } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,12 +32,17 @@ export default function AdminSuppliersPage() {
               </TableHeader>
               <TableBody>
                 {data?.map((s) => (
-                  <TableRow key={s.id}>
+                  <TableRow key={s.id} className="relative cursor-pointer">
                     <TableCell>
                       <span className="flex items-center gap-3">
                         <SupplierLogo supplier={s} className="size-10 rounded-lg text-sm" />
                         <span className="min-w-0">
-                          <span className="block font-medium">{s.name}</span>
+                          <Link
+                            href={`/admin/products?supplier=${encodeURIComponent(s.id)}`}
+                            className="block font-medium after:absolute after:inset-0 hover:text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+                          >
+                            {s.name}
+                          </Link>
                           {s.about ? <span className="block max-w-xs truncate text-xs text-muted-foreground">{s.about}</span> : null}
                         </span>
                       </span>

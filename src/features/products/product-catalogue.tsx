@@ -1,6 +1,8 @@
 "use client";
 import * as React from "react";
-import { Package, Search } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Package, Search, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,10 +10,21 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/misc";
 import { ProductsTable } from "@/components/marketplace/products-table";
 import { AddProductDialog } from "@/features/create/create-dialogs";
-import { useProducts } from "@/lib/api/hooks";
+import { useProducts, useSuppliers } from "@/lib/api/hooks";
 
-export function ProductCatalogue({ description, showSupplier = false }: { description: string; showSupplier?: boolean }) {
-  const { data, isLoading } = useProducts({ perPage: 100 });
+export function ProductCatalogue({
+  description,
+  showSupplier = false,
+  supplierId,
+}: {
+  description: string;
+  showSupplier?: boolean;
+  supplierId?: string;
+}) {
+  const { data, isLoading } = useProducts({ perPage: 100, supplierId });
+  const suppliers = useSuppliers().data;
+  const supplierName = supplierId ? (suppliers?.find((s) => s.id === supplierId)?.name ?? "Unknown supplier") : null;
+  const pathname = usePathname();
   const [q, setQ] = React.useState("");
   const needle = q.trim().toLowerCase();
   const items = (data?.items ?? []).filter(
@@ -21,17 +34,29 @@ export function ProductCatalogue({ description, showSupplier = false }: { descri
   return (
     <div>
       <PageHeader title="Products" description={description} action={<AddProductDialog />} />
-      <div className="relative mb-4 max-w-xs">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={q}
-          maxLength={80}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={showSupplier ? "Search products or suppliers" : "Search products"}
-          aria-label="Search products"
-          className="pl-9"
-        />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={q}
+            maxLength={80}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={showSupplier ? "Search products or suppliers" : "Search products"}
+            aria-label="Search products"
+            className="pl-9"
+          />
+        </div>
+        {supplierName ? (
+          <Link
+            href={pathname}
+            aria-label={`Clear supplier filter ${supplierName}`}
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card pl-3 pr-2 text-sm font-medium shadow-xs transition-colors hover:bg-muted"
+          >
+            {supplierName}
+            <X className="size-4 text-muted-foreground" />
+          </Link>
+        ) : null}
       </div>
       <Card className="overflow-hidden">
         <CardContent className="p-0">
@@ -42,8 +67,8 @@ export function ProductCatalogue({ description, showSupplier = false }: { descri
           ) : (
             <EmptyState
               icon={<Package />}
-              title={needle ? "No products match" : "No products yet"}
-              description={needle ? "Try a shorter name or clear the search." : "Add the first product to list it in the marketplace."}
+              title={needle ? "No products match" : supplierName ? `${supplierName} has no products` : "No products yet"}
+              description={needle ? "Try a shorter name or clear the search." : supplierName ? "Clear the supplier filter to see every listing." : "Add the first product to list it in the marketplace."}
               className="m-4"
             />
           )}

@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { FileText } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { currentVersion, quotationState, type QuotationState } from "@/lib/quota
 type Filter = "all" | QuotationState;
 
 export default function SupplierQuotationsPage() {
+  const href = useWorkspaceHref();
   const { data, isLoading } = useQuotations();
   const [filter, setFilter] = React.useState<Filter>("all");
   const rows = (data ?? [])
@@ -29,7 +31,7 @@ export default function SupplierQuotationsPage() {
       <PageHeader
         title="Quotations"
         description="Prices you've sent. A new version never overwrites the old one."
-        action={<Button variant="outline" asChild><Link href="/supplier/enquiries">Answer enquiries</Link></Button>}
+        action={<Button variant="outline" asChild><Link href={href("/supplier/enquiries")}>Answer enquiries</Link></Button>}
       />
 
       {isLoading ? (

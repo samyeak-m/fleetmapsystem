@@ -42,6 +42,8 @@ export interface NavItem {
 export interface NavGroup {
   label?: string;
   items: NavItem[];
+  /** Folds away behind its label; the sidebar also gets a page search. */
+  collapsible?: boolean;
 }
 
 export const NAV: Record<Role, NavGroup[]> = {
@@ -152,20 +154,68 @@ export const NAV: Record<Role, NavGroup[]> = {
     {
       label: "Marketplace",
       items: [
-        { href: "/admin/users", label: "Users", icon: Users },
         { href: "/admin/buyers", label: "Buyers", icon: UserRound },
         { href: "/admin/suppliers", label: "Suppliers", icon: Warehouse },
         { href: "/admin/products", label: "Products", icon: Package },
         { href: "/admin/categories", label: "Categories", icon: Tags },
+        { href: "/admin/users", label: "Users", icon: Users },
       ],
     },
     {
-      label: "Logistics",
+      label: "Supply",
+      collapsible: true,
+      items: [
+        { href: "/admin/supplier/inventory", label: "Inventory", icon: Boxes },
+        { href: "/admin/supplier/warehouses", label: "Warehouses", icon: Warehouse },
+        { href: "/admin/supplier/enquiries", label: "Enquiries", icon: ClipboardList },
+        { href: "/admin/supplier/quotations", label: "Quotations", icon: FileText },
+        { href: "/admin/supplier/orders", label: "Orders", icon: Package },
+        { href: "/admin/supplier/reports", label: "Sales reports", icon: FileBarChart },
+      ],
+    },
+    {
+      label: "Fleet",
+      collapsible: true,
       items: [
         { href: "/admin/vehicles", label: "Vehicles", icon: Truck },
-        { href: "/admin/roads", label: "Roads & conditions", icon: Route },
+        { href: "/admin/transport/drivers", label: "Drivers", icon: Users },
+        { href: "/admin/transport/availability", label: "Availability", icon: Gauge },
         { href: "/admin/rates", label: "Fuel & pricing rates", icon: Coins },
-        { href: "/admin/dispatch", label: "Dispatch", icon: Navigation },
+        { href: "/admin/transport/history", label: "Delivery history", icon: History },
+      ],
+    },
+    {
+      label: "Dispatch",
+      collapsible: true,
+      items: [
+        { href: "/admin/dispatch", label: "Dispatch board", icon: Navigation },
+        { href: "/admin/dispatcher", label: "Delivery queue", icon: ClipboardList },
+        { href: "/admin/dispatcher/planning", label: "Delivery planning", icon: Route },
+        { href: "/admin/dispatcher/suitability", label: "Suitability", icon: ShieldCheck },
+        { href: "/admin/dispatcher/assignments", label: "Assignments", icon: Truck },
+        { href: "/admin/dispatcher/tracking", label: "Live tracking", icon: Radio },
+        { href: "/admin/dispatcher/exceptions", label: "Exceptions", icon: TriangleAlert },
+      ],
+    },
+    {
+      label: "Haulage desk",
+      collapsible: true,
+      items: [
+        { href: "/admin/dispatcher/inquiries", label: "Inquiries", icon: Inbox },
+        { href: "/admin/dispatcher/haul-orders", label: "Haulage orders", icon: Package },
+        { href: "/admin/dispatcher/shipments", label: "Shipments", icon: Truck },
+        { href: "/admin/dispatcher/clients", label: "Client book", icon: BookUser },
+      ],
+    },
+    {
+      label: "Nepal network",
+      collapsible: true,
+      items: [
+        { href: "/admin/dispatcher/area", label: "Area covered", icon: MapIcon },
+        { href: "/admin/dispatcher/routes", label: "Route intelligence", icon: Route },
+        { href: "/admin/roads", label: "Roads & conditions", icon: Route },
+        { href: "/admin/dispatcher/shared-loads", label: "Shared loads", icon: Combine },
+        { href: "/admin/dispatcher/transfer-yards", label: "Transfer yards", icon: Container },
         { href: "/admin/truck-limits", label: "Truck limits", icon: SlidersHorizontal },
         { href: "/admin/haulage-pricing", label: "Haulage pricing", icon: Calculator },
       ],

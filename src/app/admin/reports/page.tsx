@@ -103,16 +103,16 @@ export default function AdminReportsPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Order value by supplier" caption="Priced orders only. Orders awaiting a quote are left out.">
+        <ChartCard title="Order value by supplier">
           <RankedBars items={tally(priced, (o) => o.supplierName, (o) => o.total ?? 0)} format="npr" />
         </ChartCard>
-        <ChartCard title="Orders by destination" caption="Delivery district of every order">
+        <ChartCard title="Orders by destination">
           <RankedBars items={tally(orders, (o) => o.destinationDistrict)} format="number" />
         </ChartCard>
-        <ChartCard title="Fleet availability" caption="All registered vehicles right now">
+        <ChartCard title="Fleet availability">
           <SegmentBar label="Fleet availability" parts={tally(vehicles, (v) => sentenceFromSnake(v.availability))} />
         </ChartCard>
-        <ChartCard title="Road reports by state" caption="Current, closed, unverified and past reports">
+        <ChartCard title="Road reports by state">
           <SegmentBar label="Road reports by state" parts={tally(roads, (r) => sentenceFromSnake(r.state))} />
         </ChartCard>
       </div>

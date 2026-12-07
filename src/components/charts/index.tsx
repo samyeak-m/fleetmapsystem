@@ -5,8 +5,6 @@ import { cn } from "@/lib/utils";
 import { formatCompact, formatNPR, formatNumber } from "@/lib/formatting";
 
 const SERIES = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
-// Label ink inside a filled segment, picked per hue for contrast.
-const INK_ON = ["#ffffff", "#1f1a17", "#1f1a17", "#ffffff", "#1f1a17"];
 
 export function formatValue(v: number, format: ValueFormat, compact = false): string {
   switch (format) {
@@ -201,6 +199,7 @@ export function SegmentBar({ parts: all, label }: { parts: Datum[]; label: strin
       : all;
   const total = parts.reduce((a, p) => a + p.value, 0) || 1;
   const share = (v: number) => Math.round((v / total) * 100);
+  const pct = (v: number) => (v > 0 && share(v) === 0 ? "<1%" : `${share(v)}%`);
 
   return (
     <div>
@@ -209,11 +208,11 @@ export function SegmentBar({ parts: all, label }: { parts: Datum[]; label: strin
           p.value > 0 ? (
             <div
               key={p.label}
-              title={`${p.label}: ${p.value} (${share(p.value)}%)`}
-              className="flex min-w-0 items-center rounded px-2 text-[11px] font-semibold transition-opacity hover:opacity-85"
-              style={{ flexGrow: p.value, flexBasis: 0, background: SERIES[i % SERIES.length], color: INK_ON[i % INK_ON.length] }}
+              title={`${p.label}: ${p.value} (${pct(p.value)})`}
+              className="flex min-w-9 items-center justify-center rounded px-1.5 text-[11px] font-semibold text-white tabular-nums transition-opacity hover:opacity-85"
+              style={{ flexGrow: p.value, flexBasis: 0, background: SERIES[i % SERIES.length] }}
             >
-              {share(p.value) >= 12 ? `${share(p.value)}%` : null}
+              {pct(p.value)}
             </div>
           ) : null,
         )}
@@ -224,7 +223,7 @@ export function SegmentBar({ parts: all, label }: { parts: Datum[]; label: strin
             <span className="size-2.5 shrink-0 rounded-sm" style={{ background: SERIES[i % SERIES.length] }} />
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{p.label}</span>
             <span className="font-medium tabular-nums">{formatNumber(p.value)}</span>
-            <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{share(p.value)}%</span>
+            <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{pct(p.value)}</span>
           </li>
         ))}
       </ul>

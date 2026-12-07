@@ -12,6 +12,15 @@ function cell(v: unknown): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+export function CsvButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <Button variant="outline" size="sm" onClick={onClick} disabled={disabled}>
+      <Download className="size-4" />
+      Download CSV
+    </Button>
+  );
+}
+
 export function downloadCsv<T>(name: string, rows: T[], columns: Column<T>[]) {
   const lines = [columns.map(([h]) => cell(h)), ...rows.map((r) => columns.map(([, get]) => cell(get(r))))];
   const blob = new Blob(["﻿" + lines.map((l) => l.join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -43,7 +52,6 @@ export function Downloads({ datasets }: { datasets: Dataset[] }) {
     <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       <header className="border-b border-border px-5 py-4">
         <h3 className="font-semibold">Downloads</h3>
-        <p className="mt-0.5 text-sm text-muted-foreground">CSV files open in Excel, Numbers and Google Sheets.</p>
       </header>
       <ul className="divide-y divide-border">
         {datasets.map((d) => (

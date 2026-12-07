@@ -44,7 +44,7 @@ export default function TransportDriversPage() {
     <div>
       <PageHeader
         title="Drivers"
-        description="Drivers on your roster. Only on-duty drivers with a valid licence can be assigned."
+        description="Drivers on the roster. Only on-duty drivers with a valid licence can be assigned."
         action={<AddDriverDialog />}
       />
       <Card className="overflow-hidden">

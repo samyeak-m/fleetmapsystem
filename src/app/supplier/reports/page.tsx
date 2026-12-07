@@ -106,16 +106,16 @@ export default function SupplierReportsPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Sales by product" caption="Delivered orders only">
+        <ChartCard title="Sales by product">
           <RankedBars items={tally(delivered, (o) => o.productName, (o) => o.total ?? 0)} format="npr" />
         </ChartCard>
-        <ChartCard title="Orders by destination" caption="Delivery district of every order">
+        <ChartCard title="Orders by destination">
           <RankedBars items={tally(orders, (o) => o.destinationDistrict)} format="number" />
         </ChartCard>
-        <ChartCard title="Orders by stage" caption="From enquiry to delivery">
+        <ChartCard title="Orders by stage">
           <SegmentBar label="Orders by stage" parts={inOrder(tally(orders, (o) => stage(o.status)), STAGES)} />
         </ChartCard>
-        <ChartCard title="Quotations by outcome" caption="Current version of every quotation">
+        <ChartCard title="Quotations by outcome">
           <SegmentBar label="Quotations by outcome" parts={inOrder(tally(quotations, (q) => sentenceFromSnake(quotationState(q))), OUTCOMES)} />
         </ChartCard>
       </div>

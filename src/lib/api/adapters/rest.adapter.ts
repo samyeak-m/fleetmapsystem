@@ -1,6 +1,7 @@
 import type { Api, DeliveryRequest, ProductQuery } from "@/lib/api/types";
 import { request } from "@/lib/api/http-client";
 import type {
+  VehiclePosition,
   Driver,
   Category,
   DeliveryEstimate,
@@ -100,4 +101,8 @@ export const restAdapter: Api = {
 
   getSettings: () => request<PlatformSettings>("/settings"),
   updateSettings: (input) => request<PlatformSettings>("/settings", { method: "PUT", body: JSON.stringify(input) }),
+
+  reportLocation: (input) =>
+    request<VehiclePosition>("/tracking/location", { method: "POST", body: JSON.stringify(input) }),
+  listVehiclePositions: () => request<VehiclePosition[]>("/tracking/vehicles"),
 };

@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { toast } from "sonner";
 import { Package, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -28,6 +29,7 @@ import { ORDER_STATUS_LABEL, ORDER_STATUSES, PRIORITY_LABEL } from "@/lib/networ
 import type { OrderStatus } from "@/lib/network/types";
 
 export default function HaulOrdersPage() {
+  const href = useWorkspaceHref();
   const { data, isLoading } = useHaulOrders();
   const deliver = useCreateHaulDelivery();
   const [filter, setFilter] = React.useState<OrderStatus | "all">("all");
@@ -107,7 +109,7 @@ export default function HaulOrdersPage() {
                       <div className="flex justify-end gap-2">
                         {o.delivery_id ? (
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/dispatcher/shipments?d=${o.delivery_id}`}>View shipment</Link>
+                            <Link href={href(`/dispatcher/shipments?d=${o.delivery_id}`)}>View shipment</Link>
                           </Button>
                         ) : (
                           <>

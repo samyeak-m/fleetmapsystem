@@ -3,6 +3,9 @@ import * as React from "react";
 import { LocateFixed, LocateOff, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth/context";
+import { useOrders, useReportLocation } from "@/lib/api/hooks";
+import type { Order } from "@/types";
 
 export type LocationStatus = "locating" | "live" | "denied" | "unavailable";
 
@@ -10,6 +13,8 @@ export interface DriverPosition {
   lat: number;
   lng: number;
   accuracy: number;
+  speedKmh: number | null;
+  heading: number | null;
   at: number;
 }
 
@@ -34,7 +39,14 @@ export function DriverLocationProvider({ children }: { children: React.ReactNode
     if (!("geolocation" in navigator)) return;
     const id = navigator.geolocation.watchPosition(
       (p) => {
-        setPosition({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: p.timestamp });
+        setPosition({
+          lat: p.coords.latitude,
+          lng: p.coords.longitude,
+          accuracy: p.coords.accuracy,
+          speedKmh: p.coords.speed == null ? null : p.coords.speed * 3.6,
+          heading: p.coords.heading,
+          at: p.timestamp,
+        });
         setStatus("live");
       },
       (err) => {
@@ -46,6 +58,8 @@ export function DriverLocationProvider({ children }: { children: React.ReactNode
     );
     return () => navigator.geolocation.clearWatch(id);
   }, [attempt]);
+
+  useReportPosition(position);
 
   const value = React.useMemo(
     () => ({
@@ -59,6 +73,33 @@ export function DriverLocationProvider({ children }: { children: React.ReactNode
     [supported, status, position],
   );
   return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
+}
+
+const REPORT_EVERY_MS = 15_000;
+const ON_JOB: Order["status"][] = ["in_transit", "picked_up", "ready_for_pickup", "assigned"];
+
+/** The delivery the driver is working on now: the one already moving beats the ones queued. */
+function currentJob(orders: Order[], driverName: string) {
+  const mine = orders.filter((o) => o.driverName === driverName && o.assignedVehicle && ON_JOB.includes(o.status));
+  return mine.sort((a, b) => ON_JOB.indexOf(a.status) - ON_JOB.indexOf(b.status))[0] ?? null;
+}
+
+function useReportPosition(position: DriverPosition | null) {
+  const { user } = useAuth();
+  const { data: orders } = useOrders();
+  const { mutate } = useReportLocation();
+  const lastSent = React.useRef(0);
+  const job = user && orders ? currentJob(orders, user.name) : null;
+  const vehicleId = job?.assignedVehicle?.id;
+  const code = job?.code;
+  const driverId = user?.id;
+
+  React.useEffect(() => {
+    if (!position || !vehicleId || !code || !driverId) return;
+    if (position.at - lastSent.current < REPORT_EVERY_MS) return;
+    lastSent.current = position.at;
+    mutate({ vehicleId, driverId, deliveryId: code, ...position, at: new Date(position.at).toISOString() });
+  }, [position, vehicleId, code, driverId, mutate]);
 }
 
 export function useDriverLocation() {

@@ -1,8 +1,10 @@
 "use client";
+import * as React from "react";
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { DeliveryRequest, ProductQuery } from "@/lib/api/types";
-import type { Role } from "@/types";
+import type { Role, VehiclePosition } from "@/types";
+import { POSITIONS_KEY } from "@/lib/api/adapters/mock.adapter";
 
 export const qk = {
   categories: ["categories"] as const,
@@ -23,6 +25,7 @@ export const qk = {
   users: ["users"] as const,
   drivers: ["drivers"] as const,
   settings: ["settings"] as const,
+  positions: ["vehicle-positions"] as const,
 };
 
 export const useCategories = () =>
@@ -55,6 +58,8 @@ export const useRoadConditions = () =>
   useQuery({ queryKey: qk.roadConditions, queryFn: () => api.listRoadConditions() });
 
 export const useOrders = () => useQuery({ queryKey: qk.orders, queryFn: () => api.listOrders() });
+export const useOrder = (code: string | undefined) =>
+  useQuery({ queryKey: qk.order(code ?? ""), queryFn: () => api.getOrder(code!), enabled: !!code });
 
 export const useQuotations = () =>
   useQuery({ queryKey: qk.quotations, queryFn: () => api.listQuotations() });
@@ -96,3 +101,18 @@ export const useUpdateStock = () => useCreate(api.updateStock, [["products"], ["
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() });
 
 export const useUpdateSettings = () => useCreate(api.updateSettings, [qk.settings]);
+
+/** Polled until the tracking socket exists; a fix written in another tab lands at once. */
+export function useVehiclePositions() {
+  const qc = useQueryClient();
+  React.useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === POSITIONS_KEY) qc.invalidateQueries({ queryKey: qk.positions });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [qc]);
+  return useQuery({ queryKey: qk.positions, queryFn: () => api.listVehiclePositions(), refetchInterval: 15_000 });
+}
+
+export const useReportLocation = () => useMutation({ mutationFn: (p: VehiclePosition) => api.reportLocation(p) });

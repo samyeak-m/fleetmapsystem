@@ -1,11 +1,15 @@
 "use client";
 import * as React from "react";
 import { toast } from "sonner";
-import { LocateFixed, MapPin, Plus, Route, Trash2, TriangleAlert, Truck, Warehouse as WarehouseIcon } from "lucide-react";
+import { useQueries, type UseQueryResult } from "@tanstack/react-query";
+import { ClipboardList, LocateFixed, MapPin, Undo2, X, Plus, Route, Trash2, TriangleAlert, Truck, Warehouse as WarehouseIcon } from "lucide-react";
 import type { DeliveryEstimate, LatLng, Product, Warehouse } from "@/types";
-import { MapCanvas, type MapMarker } from "@/components/maps/map";
-import { placeName, roadNetwork, VALLEY_CENTER } from "@/mocks/geo";
-import { useProducts, useSettings, useWarehouses, useCalculateDeliveries } from "@/lib/api/hooks";
+import { MapCanvas, type MapMarker, type RouteChoice } from "@/components/maps/map";
+import { DISTRICT_CENTRES, placeName, roadNetwork, routeOnRoads, routeOptions, VALLEY_CENTER, type RouteOption } from "@/mocks/geo";
+import { MAX_VIA, insertVia } from "@/lib/logistics/via";
+import { roadsOnRoute, routeConditions } from "@/lib/logistics/route-roads";
+import { useOrder, useProducts, useSettings, useWarehouses, useCalculateDeliveries } from "@/lib/api/hooks";
+import { JOBS } from "@/features/driver/jobs";
 import { useNetwork } from "@/lib/api/haul-hooks";
 import { roadsLayer } from "@/features/haul/parts";
 import { ROUTE_COLORS } from "@/components/maps/route-colors";
@@ -34,6 +38,27 @@ const MAX_LINES = 10;
 type Line = { key: number; productId: string; qty: string };
 type Chosen = { key: number; productId: string; qty: number; product?: Product };
 type Pickup = { warehouseId: string; warehouse?: Warehouse; lines: CargoLine[] };
+const optionData = (rs: UseQueryResult<RouteOption[]>[]) => rs.map((r) => r.data ?? null);
+
+type Lines = GeoJSON.MultiLineString | null;
+const multi = (coordinates: GeoJSON.Position[][]): Lines => (coordinates.length ? { type: "MultiLineString", coordinates } : null);
+
+const routeId = (wid: string, k: number) => `${wid}|${k}`;
+
+/** The chosen route of each run in colour, and the routes passed over for the dashed layer. */
+function splitRoutes(results: DeliveryResult[] | undefined, options: (RouteOption[] | null)[], runIds: string, picks: string): [Lines, RouteChoice[]] {
+  if (results) return [multi(results.map((r) => r.route.geometry.coordinates)), []];
+  const wids = runIds.split(",");
+  const index = picks ? picks.split(",").map(Number) : [];
+  const chosen: GeoJSON.Position[][] = [];
+  const others: RouteChoice[] = [];
+  options.forEach((os, i) => {
+    if (!os) return;
+    const pick = os[index[i]] ?? os[0];
+    os.forEach((o, k) => (o === pick ? chosen.push(o.route.geometry.coordinates) : others.push({ id: routeId(wids[i], k), line: o.route.geometry.coordinates })));
+  });
+  return [multi(chosen), others];
+}
 
 function groupByPickup(lines: CargoLine[], warehouses: Warehouse[] = []): Pickup[] {
   const groups = new Map<string, CargoLine[]>();
@@ -41,7 +66,16 @@ function groupByPickup(lines: CargoLine[], warehouses: Warehouse[] = []): Pickup
   return [...groups].map(([warehouseId, ls]) => ({ warehouseId, warehouse: warehouses.find((w) => w.id === warehouseId), lines: ls }));
 }
 
-export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }) {
+export function DeliveryPlanner({
+  product: fixedProduct,
+  orderCode,
+  editableRoute = false,
+}: {
+  product?: Product;
+  orderCode?: string;
+  /** Dispatch only: preview the road route and steer it around blockages nobody has reported yet. */
+  editableRoute?: boolean;
+}) {
   const { data: productList } = useProducts({ perPage: 100 });
   const { data: warehouses } = useWarehouses();
   const calc = useCalculateDeliveries();
@@ -57,6 +91,18 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
   const [located, setLocated] = React.useState<LatLng | null>(null);
   const [locating, setLocating] = React.useState(false);
   const { data: settings } = useSettings();
+  const orderQuery = useOrder(orderCode);
+  const order = orderQuery.data;
+  const [seeded, setSeeded] = React.useState(false);
+  const orderProduct = order ? productList?.items.find((p) => p.name === order.productName && p.supplierName === order.supplierName) : undefined;
+  if (order && productList && !seeded) {
+    setSeeded(true);
+    setLines([{ key: 0, productId: orderProduct?.id ?? "", qty: String(order.quantity) }]);
+    const job = JOBS.find((j) => j.id === order.code);
+    const centre = DISTRICT_CENTRES[order.destinationDistrict];
+    setDestination(job ? { ...job.dest.at, label: job.dest.name } : centre ? { ...centre, label: `${order.destinationDistrict} (district centre)` } : null);
+  }
+  const siteIsApproximate = !!order && !JOBS.some((j) => j.id === order.code);
   const [returnChoice, setReturnTrip] = React.useState<boolean | null>(null);
   const returnTrip = returnChoice ?? settings?.returnTripDefault ?? true;
   const [roadsChoice, setRoadsChoice] = React.useState<boolean | null>(null);
@@ -80,12 +126,36 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
     setLines((ls) => ls.filter((l) => l.key !== key));
   };
   const results = calc.data;
-  // Planning view shows the network; a calculated route hides it unless the user turns it back on.
-  const showRoads = roadsChoice ?? !results;
+  const [via, setVia] = React.useState<Record<string, LatLng[]>>({});
+  const [choice, setChoice] = React.useState<Record<string, number>>({});
+  const [editing, setEditing] = React.useState<string | null>(null);
+  const destinationLocked = !!order;
+  const runs = editableRoute && destination ? pickups.filter((p): p is Pickup & { warehouse: Warehouse } => !!p.warehouse) : [];
+  const runIds = runs.map((r) => r.warehouseId).join(",");
+  const editingRun = runs.find((r) => r.warehouseId === editing);
+  const options = useQueries({
+    queries: runs.map((r) => {
+      const pts = via[r.warehouseId] ?? [];
+      return {
+        queryKey: ["route-options", r.warehouse.lat, r.warehouse.lng, destination?.lat, destination?.lng, pts],
+        queryFn: async (): Promise<RouteOption[]> =>
+          pts.length ? [{ via: pts, route: await routeOnRoads(r.warehouse, destination!, pts) }] : routeOptions(r.warehouse, destination!),
+        staleTime: Infinity,
+      };
+    }),
+    combine: optionData,
+  });
+  const pickedOf = (os: RouteOption[] | null, wid: string) => (os ? (os[choice[wid] ?? 0] ?? os[0]) : null);
+  const viaFor = (wid: string) => {
+    const i = runIds.split(",").indexOf(wid);
+    return pickedOf(options[i] ?? null, wid)?.via ?? via[wid] ?? [];
+  };
+  // Planning only shows roads on the route, so they stay on; elsewhere a calculated route hides the network until turned back on.
+  const showRoads = roadsChoice ?? (editableRoute || !results);
 
   const markers: MapMarker[] = React.useMemo(() => {
     const picked = lines.map((l) => (l.productId === fixedProduct?.id ? fixedProduct : productList?.items.find((p) => p.id === l.productId))?.warehouseId);
-    const shown = (warehouses ?? []).filter((w) => !results || picked.includes(w.id));
+    const shown = (warehouses ?? []).filter((w) => (!results && !editableRoute) || picked.includes(w.id));
     const list: MapMarker[] = shown.map((w) => ({
       id: w.id,
       lng: w.lng,
@@ -94,15 +164,58 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
       kind: picked.includes(w.id) ? ("pickup" as const) : ("warehouse" as const),
     }));
     if (destination) list.push({ id: "dest", ...destination, kind: "destination" });
+    for (const [wid, pts] of Object.entries(via)) {
+      pts.forEach((p, i) => list.push({ id: `via-${wid}-${i}`, ...p, label: `Route point ${i + 1}`, kind: "via" }));
+    }
     return list;
-  }, [results, warehouses, lines, fixedProduct, productList, destination]);
+  }, [results, editableRoute, warehouses, lines, fixedProduct, productList, destination, via]);
 
-  const routes = React.useMemo<GeoJSON.MultiLineString | null>(
-    () => (results ? { type: "MultiLineString", coordinates: results.map((r) => r.route.geometry.coordinates) } : null),
-    [results],
-  );
+  const picks = runs.map((r) => choice[r.warehouseId] ?? 0).join(",");
+  // React Compiler is off here; without this memo the map re-fits and re-animates the route on every keystroke.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const [routes, alternatives] = React.useMemo(() => splitRoutes(results, options, runIds, picks), [results, options, runIds, picks]);
+  const [hovered, setHovered] = React.useState<string | null>(null);
+  const mapRoads = React.useMemo<GeoJSON.FeatureCollection>(() => {
+    if (!editableRoute) return roads;
+    const shown = [...(routes?.coordinates ?? []), ...alternatives.map((a) => a.line)];
+    const candidates = roads.features.map((f) => ({ f, line: (f.geometry as GeoJSON.LineString).coordinates, toleranceM: Number(f.properties?.toleranceM ?? 150) }));
+    return {
+      type: "FeatureCollection",
+      features: shown.flatMap((route) =>
+        routeConditions(route, roadsOnRoute(route, candidates)).map(({ road, line }): GeoJSON.Feature => ({ ...road.f, geometry: { type: "LineString", coordinates: line } })),
+      ),
+    };
+  }, [editableRoute, roads, routes, alternatives]);
+
+  const setRunVia = (wid: string, pts: LatLng[]) => {
+    calc.reset();
+    setVia((v) => ({ ...v, [wid]: pts }));
+  };
+  const chooseRoute = (wid: string, i: number) => {
+    calc.reset();
+    setChoice((c) => ({ ...c, [wid]: i }));
+  };
+  const chooseRouteById = (id: string) => {
+    const [wid, k] = id.split("|");
+    chooseRoute(wid, Number(k));
+    setHovered(null);
+  };
 
   function onPick(p: LatLng) {
+    if (editingRun && destination) {
+      const wid = editingRun.warehouseId;
+      const base = via[wid]?.length ? via[wid] : viaFor(wid);
+      if (base.length >= MAX_VIA) {
+        toast.error(`A route can pass at most ${MAX_VIA} points. Remove one first.`);
+        return;
+      }
+      setRunVia(wid, insertVia(editingRun.warehouse, base, destination, p));
+      return;
+    }
+    if (destinationLocked) {
+      toast.info("The delivery site comes from the order. Use Edit route to change the path.");
+      return;
+    }
     calc.reset();
     setRoadsChoice(null);
     setDestination({ ...p, label: "Dropped pin" });
@@ -169,6 +282,7 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
         destinationLabel: destination.label,
         cargo: combineCargo(ls),
         returnTrip,
+        ...(editableRoute && viaFor(warehouse!.id).length ? { via: viaFor(warehouse!.id) } : {}),
       })),
       { onError: (e) => toast.error(e.message) },
     );
@@ -187,6 +301,24 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
     <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
       {/* Inputs */}
       <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {orderCode ? (
+          <section role="status" className="flex gap-3 rounded-xl border border-border bg-card px-4 py-3.5 text-sm shadow-xs">
+            <ClipboardList className="mt-0.5 size-4 shrink-0 text-primary" />
+            {orderQuery.isLoading ? (
+              <p className="text-muted-foreground">Loading order {orderCode}…</p>
+            ) : !order ? (
+              <p className="text-muted-foreground">Order {orderCode} was not found. Plan the delivery from scratch below.</p>
+            ) : (
+              <div className="min-w-0 space-y-1">
+                <p className="font-medium">
+                  <span className="font-mono">{order.code}</span>: {order.productName}, {formatNumber(order.quantity)} {unitLabel(order.unit)} to {order.destinationDistrict}
+                </p>
+                {productList && !orderProduct ? <p className="text-xs text-destructive">This product is no longer listed. Choose a replacement below.</p> : null}
+                {siteIsApproximate ? <p className="text-xs text-muted-foreground">The order has no exact site, so the route ends at the district centre.</p> : null}
+              </div>
+            )}
+          </section>
+        ) : null}
         <div className="rounded-xl border border-border bg-card shadow-xs">
           <h2 className="border-b border-border px-5 py-3.5 font-sans text-base font-semibold">Delivery details</h2>
 
@@ -249,7 +381,7 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
             <div className="grid min-w-0 gap-2">
               <div className="flex items-baseline justify-between gap-3">
                 <Label>Deliver to</Label>
-                {destination ? <span className="text-xs text-muted-foreground">Click the map to move it</span> : null}
+                {destination && !destinationLocked ? <span className="text-xs text-muted-foreground">Click the map to move it</span> : null}
               </div>
               <div
                 className={cn(
@@ -268,6 +400,7 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
                 ) : (
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">Drop a pin on the map</span>
                 )}
+                {destinationLocked ? null : (
                 <button
                   type="button"
                   onClick={locateMe}
@@ -279,8 +412,107 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
                   <LocateFixed className={cn("size-3.5", locating && "animate-pulse")} />
                   {destination ? null : locating ? "Locating…" : "My location"}
                 </button>
+                )}
               </div>
             </div>
+
+            {runs.length ? (
+              <div className="grid min-w-0 gap-2">
+                <Label>Route</Label>
+                {runs.map((r, i) => {
+                  const pts = via[r.warehouseId] ?? [];
+                  const os = options[i];
+                  const pick = pickedOf(os, r.warehouseId);
+                  const isEditing = editingRun === r;
+                  const fastest = os?.[0]?.route.distanceKm ?? 0;
+                  return (
+                    <div key={r.warehouseId} className={cn("min-w-0 rounded-md border p-3 text-sm", isEditing ? "border-primary bg-primary/5" : "border-border")}>
+                      <div className="flex min-w-0 items-center gap-2">
+                        {runs.length > 1 ? <RunChip n={i + 1} /> : null}
+                        <span className="min-w-0 flex-1 truncate font-medium" title={r.warehouse.name}>
+                          From {r.warehouse.name}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isEditing ? "default" : "outline"}
+                          aria-pressed={isEditing}
+                          onClick={() => setEditing(isEditing ? null : r.warehouseId)}
+                          className="shrink-0"
+                        >
+                          {isEditing ? "Done" : "Edit route"}
+                        </Button>
+                      </div>
+
+                      {!os ? (
+                        <p className="mt-2 text-xs text-muted-foreground">Finding routes…</p>
+                      ) : pts.length ? (
+                        <ol className="mt-2 grid gap-1 border-t border-border pt-2">
+                          <li className="pb-1 text-xs font-medium">
+                            Custom route, {formatDistanceKm(pick?.route.distanceKm)}, through {pts.length} point{pts.length === 1 ? "" : "s"}
+                          </li>
+                          {pts.map((p, j) => (
+                            <li key={`${p.lat},${p.lng}`} className="flex items-center gap-2 text-xs">
+                              <span className="min-w-0 flex-1 tabular-nums text-muted-foreground">
+                                Point {j + 1}: {p.lat.toFixed(4)}, {p.lng.toFixed(4)}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Remove route point ${j + 1}`}
+                                onClick={() => setRunVia(r.warehouseId, pts.filter((_, k) => k !== j))}
+                                className="grid size-6 place-items-center rounded text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <X className="size-3.5" />
+                              </button>
+                            </li>
+                          ))}
+                          <li>
+                            <button type="button" onClick={() => setRunVia(r.warehouseId, [])} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+                              <Undo2 className="size-3.5" />
+                              Back to the suggested routes
+                            </button>
+                          </li>
+                        </ol>
+                      ) : (
+                        <fieldset className="mt-2 grid gap-1.5">
+                          <legend className="sr-only">Route from {r.warehouse.name}</legend>
+                          {os.map((o, k) => {
+                            const selected = o === pick;
+                            const extra = o.route.distanceKm - fastest;
+                            const id = routeId(r.warehouseId, k);
+                            return (
+                              <label
+                                key={k}
+                                onMouseEnter={() => setHovered(selected ? null : id)}
+                                onMouseLeave={() => setHovered(null)}
+                                className={cn(
+                                  "flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 transition-colors",
+                                  selected ? "border-primary bg-primary/5" : hovered === id ? "border-[#3d8fe0] bg-[#3d8fe0]/10" : "border-border",
+                                )}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`route-${r.warehouseId}`}
+                                  checked={selected}
+                                  onChange={() => chooseRoute(r.warehouseId, k)}
+                                  className="size-4 accent-primary"
+                                />
+                                <span className="min-w-0 flex-1 font-medium">{k === 0 ? "Suggested" : `Alternative ${k}`}</span>
+                                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                                  {formatDistanceKm(o.route.distanceKm)}
+                                  {k > 0 && extra > 0 ? `, +${formatDistanceKm(extra)}` : ""}
+                                </span>
+                              </label>
+                            );
+                          })}
+                          {os.length === 1 ? <p className="text-xs text-muted-foreground">No other road found. Use Edit route to steer it.</p> : null}
+                        </fieldset>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
 
             <label className="flex h-11 items-center justify-between gap-3 rounded-md border border-border px-3">
               <span className="text-sm">Include empty return trip</span>
@@ -345,7 +577,12 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
             center={VALLEY_CENTER}
             markers={markers}
             route={routes}
-            roads={roads}
+            alternatives={alternatives}
+            highlight={hovered}
+            onHoverAlternative={setHovered}
+            onChooseAlternative={editingRun ? undefined : chooseRouteById}
+            roads={mapRoads}
+            roadsOnRoute={editableRoute}
             showRoads={showRoads}
             onPick={onPick}
             focus={located}
@@ -354,6 +591,10 @@ export function DeliveryPlanner({ product: fixedProduct }: { product?: Product }
           {!destination ? (
             <span className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-graphite/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-float">
               Click the map to set your delivery site
+            </span>
+          ) : editingRun ? (
+            <span className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground shadow-float">
+              Click where the truck should pass, for example around a blocked road
             </span>
           ) : null}
           <button
@@ -488,10 +729,7 @@ function PickupResult({
           </ul>
         ) : null}
       </div>
-      <div className="flex items-center justify-between">
-        <h3 className="font-sans text-base font-semibold">Compare vehicles ({result.estimates.length})</h3>
-        <span className="text-xs text-muted-foreground">Best fit first, then lowest cost</span>
-      </div>
+      <h3 className="font-sans text-base font-semibold">Compare vehicles ({result.estimates.length})</h3>
       <div className="grid gap-3">
         {result.estimates.map((e, i) => (
           <VehicleEstimateCard key={e.id} estimate={e} onRequestQuotation={onRequestQuotation} defaultOpen={i === 0 && !n} />

@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -32,13 +32,14 @@ export default function ShipmentsPage() {
 
 function Shipments() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
   const { data, isLoading } = useHaulDeliveries();
   const [view, setView] = React.useState<View>("active");
   const rows = data ?? [];
   const shown = rows.filter((d) => view === "all" || (view === "delivered") === (d.status === "delivered"));
   const selected = params.get("d") ?? shown[0]?.id ?? null;
-  const pick = (id: string) => router.replace(`/dispatcher/shipments?d=${id}`, { scroll: false });
+  const pick = (id: string) => router.replace(`${pathname}?d=${id}`, { scroll: false });
 
   return (
     <div className="space-y-6">

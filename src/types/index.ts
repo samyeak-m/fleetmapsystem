@@ -148,6 +148,20 @@ export interface LatLng {
   lng: number;
 }
 
+/** The last fix a driver's phone reported for a vehicle. */
+export interface VehiclePosition {
+  vehicleId: string;
+  driverId: string;
+  /** Order code or haulage delivery number the truck is working on. */
+  deliveryId: string;
+  lat: number;
+  lng: number;
+  accuracy: number;
+  speedKmh: number | null;
+  heading: number | null;
+  at: string;
+}
+
 export interface RouteResult {
   id: string;
   geometry: GeoJSON.LineString;
@@ -377,9 +391,9 @@ export interface Datum {
 
 export interface Overview {
   stats: OverviewStat[];
-  trend: { title: string; caption: string; format: ValueFormat; kind: "area" | "column"; points: Datum[] };
-  ranking?: { title: string; caption: string; format: ValueFormat; items: Datum[] };
-  mix?: { title: string; caption: string; parts: Datum[] };
+  trend: { title: string; format: ValueFormat; kind: "area" | "column"; points: Datum[] };
+  ranking?: { title: string; format: ValueFormat; items: Datum[] };
+  mix?: { title: string; parts: Datum[] };
 }
 
 export interface NewCategory {

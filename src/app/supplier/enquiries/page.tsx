@@ -20,7 +20,7 @@ export default function SupplierEnquiriesPage() {
 
   return (
     <div>
-      <PageHeader title="Enquiries" description="Buyers waiting for your price. Oldest first, so nobody waits too long." />
+      <PageHeader title="Enquiries" description="Buyers waiting for a price. Oldest first, so nobody waits too long." />
       <Card className="overflow-hidden">
         <CardContent className="p-0">
           {isLoading ? (

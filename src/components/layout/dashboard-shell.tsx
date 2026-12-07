@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronsLeft, LogOut, Menu, PanelLeft, Repeat } from "lucide-react";
+import { ChevronDown, ChevronsLeft, LogOut, Menu, PanelLeft, Repeat, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
@@ -37,45 +37,103 @@ function NavLinks({
   const active = hrefs
     .filter((h) => pathname === h || pathname.startsWith(h + "/"))
     .sort((a, b) => b.length - a.length)[0];
+  const activeGroup = nav.find((g) => g.items.some((i) => i.href === active))?.label ?? null;
+  const [openGroup, setOpenGroup] = React.useState<string | null>(activeGroup);
+  const [shownFor, setShownFor] = React.useState(activeGroup);
+  if (activeGroup !== shownFor) {
+    setShownFor(activeGroup);
+    if (activeGroup) setOpenGroup(activeGroup);
+  }
+  const [query, setQuery] = React.useState("");
+  const searchable = !collapsed && nav.some((g) => g.collapsible);
+  const q = searchable ? query.trim().toLowerCase() : "";
+
+  const groups = nav
+    .map((g) => ({
+      ...g,
+      items: q ? g.items.filter((i) => i.label.toLowerCase().includes(q) || g.label?.toLowerCase().includes(q)) : g.items,
+    }))
+    .filter((g) => g.items.length);
 
   return (
     <nav className="flex flex-col gap-5">
-      {nav.map((group, gi) => (
-        <div key={gi}>
-          {group.label && !collapsed ? (
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
-              {group.label}
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-0.5">
-            {group.items.map((item) => {
-              const isActive = item.href === active;
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onNavigate}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                      collapsed && "justify-center px-0",
-                      isActive
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-                    )}
-                  >
-                    <span className={cn("flex items-center", isActive && "text-sidebar-primary")}>
-                      <Icon className="size-4.5 shrink-0" />
-                    </span>
-                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+      {searchable ? (
+        <div className="relative">
+          <label htmlFor="nav-search" className="sr-only">Search pages</label>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sidebar-foreground/40" />
+          <input
+            id="nav-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+            placeholder="Search pages"
+            autoComplete="off"
+            className="h-9 w-full rounded-md border border-sidebar-border bg-sidebar-accent/40 pl-9 pr-3 text-sm text-sidebar-accent-foreground placeholder:text-sidebar-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary"
+          />
         </div>
-      ))}
+      ) : null}
+      {q && !groups.length ? <p className="px-3 text-sm text-sidebar-foreground/50">No pages match.</p> : null}
+      {groups.map((group, gi) => {
+        const folds = !!group.collapsible && !collapsed && !q;
+        const open = !folds || openGroup === group.label;
+        const listId = `nav-group-${gi}`;
+        return (
+          <div key={group.label ?? gi}>
+            {group.label && !collapsed ? (
+              folds ? (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  onClick={() => setOpenGroup(open ? null : group.label!)}
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/50 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+                >
+                  {group.label}
+                  <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+                </button>
+              ) : (
+                <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                  {group.label}
+                </p>
+              )
+            ) : null}
+            {open ? (
+              <ul id={listId} className={cn("flex flex-col gap-0.5", folds && "mt-1")}>
+                {group.items.map((item) => {
+                  const isActive = item.href === active;
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => {
+                          if (group.collapsible) setOpenGroup(group.label!);
+                          setQuery("");
+                          onNavigate?.();
+                        }}
+                        title={collapsed ? item.label : undefined}
+                        className={cn(
+                          "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                          collapsed && "justify-center px-0",
+                          isActive
+                            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                            : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                        )}
+                      >
+                        <span className={cn("flex items-center", isActive && "text-sidebar-primary")}>
+                          <Icon className="size-4.5 shrink-0" />
+                        </span>
+                        {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        );
+      })}
     </nav>
   );
 }

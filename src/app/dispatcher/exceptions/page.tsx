@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { CircleCheck, Construction, IdCard, PackageX, Timer, TriangleAlert, Truck, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ function daysUntil(isoDate: string) {
 }
 
 export default function DispatcherExceptionsPage() {
+  const href = useWorkspaceHref();
   const orders = useOrders().data;
   const roads = useRoadConditions().data;
   const drivers = useDrivers().data;
@@ -51,7 +53,7 @@ export default function DispatcherExceptionsPage() {
             id: o.id, severity: "critical" as const, icon: PackageX,
             title: `${o.code} failed delivery to ${o.destinationDistrict}`,
             detail: `${o.productName}${o.driverName ? `, driven by ${o.driverName}` : ""}. Agree a new slot with the buyer and plan it again.`,
-            action: <Button size="sm" variant="outline" asChild><Link href="/dispatcher/planning">Plan again</Link></Button>,
+            action: <Button size="sm" variant="outline" asChild><Link href={href(`/dispatcher/planning?order=${encodeURIComponent(o.code)}`)}>Plan again</Link></Button>,
           })),
         ...roads
           .filter((r) => r.state === "active_closure" || r.state === "unverified")

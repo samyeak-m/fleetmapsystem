@@ -59,9 +59,9 @@ export function buildOverview(role: Role): Overview {
             delta: { pct: pct(spend.at(-1)!, spend.at(-2)!), period: "last month" }, trend: spend,
           },
         ],
-        trend: { title: "Monthly spend", caption: "Materials, hire and delivery, last 8 months", format: "npr", kind: "area", points: zip(months, spend) },
+        trend: { title: "Monthly spend", format: "npr", kind: "area", points: zip(months, spend) },
         ranking: {
-          title: "Spend by category", caption: "Last 90 days", format: "npr",
+          title: "Spend by category", format: "npr",
           items: [
             { label: "Steel & rebar", value: 486000 },
             { label: "Cement", value: 312400 },
@@ -70,7 +70,7 @@ export function buildOverview(role: Role): Overview {
             { label: "Bricks & blocks", value: 96500 },
           ],
         },
-        mix: { title: "Orders by stage", caption: "All open and completed orders", parts: orderStages() },
+        mix: { title: "Orders by stage", parts: orderStages() },
       };
     }
     case "supplier": {
@@ -85,9 +85,9 @@ export function buildOverview(role: Role): Overview {
             delta: { pct: pct(revenue.at(-1)!, revenue.at(-2)!), period: "last month", upIsGood: true }, trend: revenue,
           },
         ],
-        trend: { title: "Monthly revenue", caption: "Confirmed orders, last 8 months", format: "npr", kind: "area", points: zip(months, revenue) },
+        trend: { title: "Monthly revenue", format: "npr", kind: "area", points: zip(months, revenue) },
         ranking: {
-          title: "Top products", caption: "Revenue, last 90 days", format: "npr",
+          title: "Top products", format: "npr",
           items: [
             { label: "OPC 53-grade cement", value: 1284000 },
             { label: "TMT rebar 16 mm", value: 1046500 },
@@ -97,7 +97,7 @@ export function buildOverview(role: Role): Overview {
           ],
         },
         mix: {
-          title: "Catalogue availability", caption: "Share of listed products",
+          title: "Catalogue availability",
           parts: (["in_stock", "low_stock", "made_to_order", "out_of_stock"] as const).map((a) => ({
             label: sentenceFromSnake(a), value: products.filter((p) => p.availability === a).length,
           })),
@@ -118,13 +118,13 @@ export function buildOverview(role: Role): Overview {
             delta: { pct: pct(trips.at(-1)!, trips.at(-2)!), period: "last week", upIsGood: true }, trend: trips,
           },
         ],
-        trend: { title: "Trips per week", caption: "Completed deliveries, last 8 weeks", format: "number", kind: "column", points: zip(weeks, trips) },
+        trend: { title: "Trips per week", format: "number", kind: "column", points: zip(weeks, trips) },
         ranking: {
-          title: "Distance by vehicle", caption: "Kilometres this month", format: "km",
+          title: "Distance by vehicle", format: "km",
           items: vehicles.slice(0, 6).map((v, i) => ({ label: v.registration, value: [1840, 1520, 1310, 980, 760, 420][i] })),
         },
         mix: {
-          title: "Fleet status", caption: "Vehicles right now",
+          title: "Fleet status",
           parts: (["available", "on_delivery", "reserved", "under_maintenance"] as const).map((a) => ({
             label: sentenceFromSnake(a), value: vehicles.filter((v) => v.availability === a).length,
           })),
@@ -143,9 +143,9 @@ export function buildOverview(role: Role): Overview {
             delta: { pct: pct(gov.at(-1)!, gov.at(-2)!), period: "last month", upIsGood: true }, trend: gov,
           },
         ],
-        trend: { title: "Order value", caption: "All confirmed orders, last 8 months", format: "npr", kind: "area", points: zip(months, gov) },
+        trend: { title: "Order value", format: "npr", kind: "area", points: zip(months, gov) },
         ranking: {
-          title: "Orders by district", caption: "Last 90 days", format: "number",
+          title: "Orders by district", format: "number",
           items: [
             { label: "Kathmandu", value: 214 },
             { label: "Lalitpur", value: 162 },
@@ -155,7 +155,7 @@ export function buildOverview(role: Role): Overview {
           ],
         },
         mix: {
-          title: "Users by role", caption: "All accounts",
+          title: "Users by role",
           parts: groupBy(users, (u) => (["dispatcher", "driver", "admin"].includes(u.role) ? "Staff" : sentenceFromSnake(u.role))),
         },
       };
@@ -173,9 +173,9 @@ export function buildOverview(role: Role): Overview {
           },
           { key: "exceptions", label: "Road exceptions", value: exceptions, format: "number", note: "Closures and unverified reports" },
         ],
-        trend: { title: "Deliveries per day", caption: "Last 14 days", format: "number", kind: "column", points: zip(lastDays(14), delivered) },
+        trend: { title: "Deliveries per day", format: "number", kind: "column", points: zip(lastDays(14), delivered) },
         ranking: {
-          title: "Average delay by corridor", caption: "Minutes over estimate, last 30 days", format: "number",
+          title: "Average delay by corridor", format: "number",
           items: [
             { label: "Balaju bypass", value: 34 },
             { label: "Satdobato–Godawari", value: 22 },
@@ -185,7 +185,7 @@ export function buildOverview(role: Role): Overview {
           ],
         },
         mix: {
-          title: "Delivery outcomes", caption: "Last 30 days",
+          title: "Delivery outcomes",
           parts: [
             { label: "On time", value: 268 },
             { label: "Late", value: 41 },
@@ -203,7 +203,7 @@ export function buildOverview(role: Role): Overview {
           { key: "km", label: "Distance", value: 412, format: "km" },
           { key: "ontime", label: "On time", value: 92, format: "percent" },
         ],
-        trend: { title: "Trips per day", caption: "This week", format: "number", kind: "column", points: zip(lastDays(7), trips) },
+        trend: { title: "Trips per day", format: "number", kind: "column", points: zip(lastDays(7), trips) },
       };
     }
   }

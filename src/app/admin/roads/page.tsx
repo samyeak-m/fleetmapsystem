@@ -35,7 +35,6 @@ function Attention({ reports }: { reports: RoadConditionReport[] }) {
 
       <div className="flex min-h-0 flex-1 flex-col p-5 pb-0">
         <h3 className="text-sm font-semibold">Needs attention</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">Closures route around these roads. Unverified reports are treated as unknown, never as safe.</p>
         {open.length ? (
           <ul className="-mx-1 mt-4 grid max-h-80 min-h-0 content-start gap-2.5 overflow-y-auto overscroll-contain px-1 pb-5 [scrollbar-width:thin] lg:max-h-none">
             {open.map((r) => {
@@ -99,7 +98,6 @@ export default function AdminRoadsPage() {
         <header className="flex items-center gap-2 border-b border-border px-5 py-4">
           <h3 className="font-semibold">All reports</h3>
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">{reports.length}</span>
-          <span className="ml-auto text-xs text-muted-foreground">Newest first</span>
         </header>
         {isLoading ? (
           <div className="space-y-2 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>

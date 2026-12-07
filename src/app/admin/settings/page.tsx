@@ -40,19 +40,14 @@ function validate(s: PlatformSettings): Errors {
 
 function Section({
   title,
-  description,
   children,
 }: {
   title: string;
-  description: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="grid gap-6 border-b border-border py-8 first:pt-0 last:border-0 lg:grid-cols-[18rem_1fr]">
-      <div>
-        <h3 className="font-semibold">{title}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </div>
+      <h3 className="font-semibold">{title}</h3>
       <div className="grid gap-5 rounded-xl border border-border bg-card p-5 shadow-xs sm:grid-cols-2">
         {children}
       </div>
@@ -187,7 +182,6 @@ function SettingsForm({ initial }: { initial: PlatformSettings }) {
       <div>
         <Section
           title="Company"
-          description="Shown on quotations, invoices and buyer emails."
         >
           <Field
             id="companyName"
@@ -226,7 +220,6 @@ function SettingsForm({ initial }: { initial: PlatformSettings }) {
 
         <Section
           title="Quotes and estimates"
-          description="Defaults for new quotations and the delivery calculator."
         >
           <Field
             id="quotationValidityDays"
@@ -262,7 +255,6 @@ function SettingsForm({ initial }: { initial: PlatformSettings }) {
 
         <Section
           title="Notifications"
-          description="How buyers and suppliers hear about quotes and deliveries."
         >
           <Toggle
             id="notifyByEmail"

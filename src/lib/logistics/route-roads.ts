@@ -40,7 +40,7 @@ function sample(route: Pt[]): Pt[] {
 }
 
 // ponytail: brute-force distance on a 200 m sample with a bbox prefilter; index the roads (R-tree) once the network has thousands of segments.
-export function roadsOnRoute(route: Pt[], roads: RoadState[]): RoadState[] {
+export function roadsOnRoute<R extends Pick<RoadState, "line" | "toleranceM">>(route: Pt[], roads: R[]): R[] {
   const pts = sample(route);
   return roads.filter((r) => {
     if (r.line.length < 2) return false;
@@ -62,6 +62,53 @@ export function roadsOnRoute(route: Pt[], roads: RoadState[]): RoadState[] {
     }
     return false;
   });
+}
+
+const CLIP_STEP_M = 100;
+
+/** Pieces of the route itself, each tagged with the road it runs on, so a condition overlay never leaves the route. */
+export function routeConditions<R extends Pick<RoadState, "line" | "toleranceM">>(route: Pt[], roads: R[]): { road: R; line: Pt[] }[] {
+  const out: { road: R; line: Pt[] }[] = [];
+  let run: { road: R; line: Pt[] } | null = null;
+  let len = 0;
+  const close = () => {
+    if (run && len >= MIN_SHARED_M) out.push(run);
+    run = null;
+    len = 0;
+  };
+  const roadAt = (p: Pt) => {
+    const cosLat = Math.cos((p[1] * Math.PI) / 180);
+    let best: { road: R; score: number } | null = null;
+    for (const road of roads) {
+      for (let i = 1; i < road.line.length; i++) {
+        const score = toSegment(p, road.line[i - 1], road.line[i], cosLat) / road.toleranceM;
+        if (score <= 1 && (!best || score < best.score)) best = { road, score };
+      }
+    }
+    return best?.road;
+  };
+  let prev: Pt | null = null;
+  const visit = (p: Pt) => {
+    const road = roadAt(p);
+    if (run && road === run.road) {
+      len += metres(run.line[run.line.length - 1], p, Math.cos((p[1] * Math.PI) / 180));
+      run.line.push(p);
+    } else {
+      close();
+      if (road) run = { road, line: prev ? [prev, p] : [p] };
+    }
+    prev = p;
+  };
+  route.forEach((b, i) => {
+    if (i) {
+      const a = route[i - 1];
+      const n = Math.floor(metres(a, b, Math.cos((a[1] * Math.PI) / 180)) / CLIP_STEP_M);
+      for (let k = 1; k <= n; k++) visit([a[0] + ((b[0] - a[0]) * k) / (n + 1), a[1] + ((b[1] - a[1]) * k) / (n + 1)]);
+    }
+    visit(b);
+  });
+  close();
+  return out;
 }
 
 const GRADES = ["good", "fair", "poor", "very_poor"] as const;

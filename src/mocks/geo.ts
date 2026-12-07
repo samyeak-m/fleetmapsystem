@@ -74,34 +74,92 @@ function bowedLine(origin: LatLng, destination: LatLng) {
   return { geometry, distanceKm };
 }
 
-type RoadRoute = { geometry: GeoJSON.LineString; distanceKm: number; source: string };
-const routeCache = new Map<string, RoadRoute>();
+export type RoadRoute = { geometry: GeoJSON.LineString; distanceKm: number; source: string };
+const OSRM_SOURCE = "OpenStreetMap road routing (dev preview)";
+const routeCache = new Map<string, RoadRoute[]>();
 
 /** ponytail: OSRM public demo server for the dev preview only (no SLA, light use). The real
  *  Valhalla adapter replaces this; the UI consumes the same shape. */
-export async function routeOnRoads(origin: LatLng, destination: LatLng): Promise<RoadRoute> {
-  const key = `${origin.lng},${origin.lat};${destination.lng},${destination.lat}`;
+async function osrm(points: LatLng[]): Promise<RoadRoute[]> {
+  const key = points.map((p) => `${p.lng},${p.lat}`).join(";");
   const hit = routeCache.get(key);
   if (hit) return hit;
   try {
     const res = await fetch(
-      `https://router.project-osrm.org/route/v1/driving/${key}?overview=full&geometries=geojson`,
+      `https://router.project-osrm.org/route/v1/driving/${key}?overview=full&geometries=geojson${points.length === 2 ? "&alternatives=3" : ""}`,
       { signal: AbortSignal.timeout(5000) },
     );
     const j = await res.json();
-    if (j.code === "Ok") {
-      const r: RoadRoute = {
-        geometry: j.routes[0].geometry,
-        distanceKm: Math.round(j.routes[0].distance / 100) / 10,
-        source: "OpenStreetMap road routing (dev preview)",
-      };
-      routeCache.set(key, r);
-      return r;
+    if (j.code === "Ok" && j.routes?.length) {
+      const routes: RoadRoute[] = j.routes.map((r: { geometry: GeoJSON.LineString; distance: number }) => ({
+        geometry: r.geometry,
+        distanceKm: Math.round(r.distance / 100) / 10,
+        source: OSRM_SOURCE,
+      }));
+      routeCache.set(key, routes);
+      return routes;
     }
   } catch {
     // network or timeout: fall through to the approximate line
   }
-  return { ...bowedLine(origin, destination), source: "Approximate line, routing unavailable" };
+  return [];
+}
+
+export async function routeOnRoads(origin: LatLng, destination: LatLng, via: LatLng[] = []): Promise<RoadRoute> {
+  const [best] = await osrm([origin, ...via, destination]);
+  if (best) return best;
+  if (!via.length) return { ...bowedLine(origin, destination), source: "Approximate line, routing unavailable" };
+  const pts = [origin, ...via, destination];
+  const straight = pts.slice(1).reduce((a, p, i) => a + haversineKm(pts[i], p), 0);
+  return {
+    geometry: { type: "LineString", coordinates: pts.map((p) => [p.lng, p.lat]) },
+    distanceKm: Math.round(straight * 1.45 * 10) / 10,
+    source: "Approximate line, routing unavailable",
+  };
+}
+
+/** A route the planner can offer, and the pass-through point that reproduces it on any router. */
+export type RouteOption = { via: LatLng[]; route: RoadRoute };
+
+/** Longest alternative still worth offering, as a multiple of the fastest route. */
+const MAX_DETOUR = 1.6;
+/** Routes this close in length are treated as the same road. */
+const SAME_ROUTE = 0.03;
+
+function farthestFrom(line: number[][], ref: number[][]): LatLng | null {
+  let best: { d: number; p: number[] } | null = null;
+  for (const p of line) {
+    let d = Infinity;
+    for (const q of ref) d = Math.min(d, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2);
+    if (!best || d > best.d) best = { d, p };
+  }
+  return best ? { lng: best.p[0], lat: best.p[1] } : null;
+}
+
+// ponytail: when the router has no alternative of its own, a point either side of the straight line forces one; a short spur can appear where that point lands off the main road.
+export async function routeOptions(origin: LatLng, destination: LatLng): Promise<RouteOption[]> {
+  const native = await osrm([origin, destination]);
+  if (!native.length) return [{ via: [], route: await routeOnRoads(origin, destination) }];
+  const fastest = native[0];
+  const candidates = native.slice(1).map((r) => farthestFrom(r.geometry.coordinates, fastest.geometry.coordinates));
+  const cos = Math.cos((((origin.lat + destination.lat) / 2) * Math.PI) / 180);
+  const dx = (destination.lng - origin.lng) * cos;
+  const dy = destination.lat - origin.lat;
+  for (const side of [1, -1]) {
+    candidates.push({
+      lat: (origin.lat + destination.lat) / 2 + side * dx * 0.3,
+      lng: (origin.lng + destination.lng) / 2 - (side * dy * 0.3) / cos,
+    });
+  }
+  const options: RouteOption[] = [{ via: [], route: fastest }];
+  for (const p of candidates) {
+    if (!p || options.length >= 3) continue;
+    const [route] = await osrm([origin, p, destination]);
+    if (!route || route.distanceKm > fastest.distanceKm * MAX_DETOUR) continue;
+    if (options.some((o) => Math.abs(o.route.distanceKm - route.distanceKm) <= o.route.distanceKm * SAME_ROUTE)) continue;
+    options.push({ via: [p], route });
+  }
+  return options;
 }
 
 /** Reverse-geocodes a dropped pin with OSM Nominatim (dev preview, light use); coordinates on failure. */
