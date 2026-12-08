@@ -24,7 +24,7 @@ type View = "active" | "delivered" | "all";
 
 export default function ShipmentsPage() {
   return (
-    <React.Suspense fallback={<Skeleton className="h-[600px] rounded-xl" />}>
+    <React.Suspense fallback={<Skeleton className="h-150 rounded-xl" />}>
       <Shipments />
     </React.Suspense>
   );
@@ -61,7 +61,7 @@ function Shipments() {
         }
       />
       {isLoading ? (
-        <Skeleton className="h-[600px] rounded-xl" />
+        <Skeleton className="h-150 rounded-xl" />
       ) : !rows.length ? (
         <EmptyState icon={<Truck />} title="No shipments yet" description="Create a delivery from a haulage order." />
       ) : (
@@ -102,7 +102,7 @@ function Detail({ id }: { id: string }) {
   const { data: d, isLoading } = useHaulDelivery(id);
   const { data: net } = useNetwork();
   const advance = useAdvanceLeg();
-  if (isLoading) return <Skeleton className="h-[600px] rounded-xl" />;
+  if (isLoading) return <Skeleton className="h-150 rounded-xl" />;
   if (!d) return <EmptyState icon={<Truck />} title="Shipment not found" />;
   const plan = d.route_plan;
   const canReplan = d.legs.every((l) => l.status === "pending");
@@ -189,7 +189,7 @@ function Detail({ id }: { id: string }) {
             <ol className="relative space-y-4 border-l border-border pl-5">
               {[...d.events].reverse().map((e) => (
                 <li key={e.id} className="relative">
-                  <span className={cn("absolute -left-[1.6rem] top-1.5 size-2.5 rounded-full ring-4 ring-card", e.event_type === "delayed" ? "bg-destructive" : "bg-primary")} aria-hidden />
+                  <span className={cn("absolute left-[-1.6rem] top-1.5 size-2.5 rounded-full ring-4 ring-card", e.event_type === "delayed" ? "bg-destructive" : "bg-primary")} aria-hidden />
                   <p className="text-sm">{e.description}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatDateTime(e.created_at)}, {e.actor ?? "Operations desk"}

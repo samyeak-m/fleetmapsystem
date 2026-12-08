@@ -92,7 +92,7 @@ export function ProductShowcase() {
           href={categoryId ? `/marketplace?category=${categoryId}` : "/marketplace"}
           linkLabel="View all products"
         />
-        <div className="-mx-1 mt-7 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
+        <div className="-mx-1 mt-7 flex gap-2 overflow-x-auto p-1 scrollbar-none">
           {chips.map((c) => (
             <button
               key={c.id || "all"}

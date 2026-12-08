@@ -89,10 +89,10 @@ export default function SharedLoadsPage() {
         }
       />
 
-      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[min(40rem,calc(100dvh-10.5rem))] lg:min-h-[30rem] lg:flex-row">
-        <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-[25rem] lg:shrink-0 lg:border-r">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[min(40rem,calc(100dvh-10.5rem))] lg:min-h-120 lg:flex-row">
+        <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-100 lg:shrink-0 lg:border-r">
           <p className="border-b border-border px-4 py-3 text-sm font-medium">Same factory, different clients</p>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden">
             {isLoading ? (
               <div className="space-y-2 p-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
             ) : rows.length ? (
@@ -316,7 +316,7 @@ function PairDetail({ r }: { r: SharedLoadPlan }) {
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="border-b border-border py-3.5"><CardTitle className="text-base">Who pays what</CardTitle></CardHeader>
         <CardContent className="p-0">
-          <Table className="min-w-[44rem]">
+          <Table className="min-w-176">
             <TableHeader>
               <TableRow>
                 <TableHead>Client</TableHead>

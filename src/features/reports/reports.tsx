@@ -112,7 +112,7 @@ export function StageStrip({ title, total, stages, tail }: { title: string; tota
             <p className="mt-1 font-display text-2xl font-bold tabular-nums">{formatNumber(s.count)}</p>
             <p className="text-xs text-muted-foreground tabular-nums">{s.note}</p>
             <div className="mt-3 h-1.5 bg-muted/70" title={`${s.label}: ${formatNumber(s.count)}`}>
-              <div className="h-full rounded-r-[4px] bg-chart-1" style={{ width: `${(s.count / most) * 100}%` }} />
+              <div className="h-full rounded-r-sm bg-chart-1" style={{ width: `${(s.count / most) * 100}%` }} />
             </div>
           </div>
         ))}

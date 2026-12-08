@@ -43,14 +43,14 @@ export default function DispatcherTrackingPage() {
       <PageHeader title="Live tracking" badge={keys.length ? <span className="text-sm text-muted-foreground">{keys.length} active</span> : undefined} />
 
       {isLoading || hauls.isLoading ? (
-        <Skeleton className="h-[560px] rounded-lg" />
+        <Skeleton className="h-140 rounded-lg" />
       ) : !key ? (
         <EmptyState icon={<Radio />} title="No active deliveries" description="Deliveries show up here once a vehicle is assigned." />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
           <nav
             aria-label="Active deliveries"
-            className="max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-2 shadow-xs [scrollbar-width:none] lg:sticky lg:top-20 lg:h-[calc(100dvh-10.5rem)] lg:max-h-none [&::-webkit-scrollbar]:hidden"
+            className="max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-2 shadow-xs scrollbar-none lg:sticky lg:top-20 lg:h-[calc(100dvh-10.5rem)] lg:max-h-none [&::-webkit-scrollbar]:hidden"
           >
             <div>
               <ListGroup title="Valley" count={valley.length}>

@@ -161,7 +161,7 @@ export function ClientReviews() {
           <div
             ref={track}
             onScroll={paint}
-            className="-mx-4 -mb-10 mt-7 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-10 pt-2 [scrollbar-width:none]"
+            className="-mx-4 -mb-10 mt-7 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-10 pt-2 scrollbar-none"
           >
             {LOOP.map((r, i) => {
               const clone = i >= REVIEWS.length;

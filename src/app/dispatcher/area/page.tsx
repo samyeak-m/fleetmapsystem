@@ -27,7 +27,7 @@ type Tab = "network" | "reports";
 
 export default function AreaCoveredPage() {
   return (
-    <React.Suspense fallback={<Skeleton className="h-[600px] rounded-xl" />}>
+    <React.Suspense fallback={<Skeleton className="h-150 rounded-xl" />}>
       <AreaCovered />
     </React.Suspense>
   );
@@ -82,8 +82,8 @@ function AreaCovered() {
         <RoadReports reports={reports.data ?? []} isLoading={reports.isLoading} />
       ) : (
 
-      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[calc(100dvh-10.5rem)] lg:min-h-[34rem] lg:flex-row">
-        <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-[25rem] lg:shrink-0 lg:border-r">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[calc(100dvh-10.5rem)] lg:min-h-136 lg:flex-row">
+        <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-100 lg:shrink-0 lg:border-r">
           {selected ? (
             <RoadDetail s={selected} places={places} onBack={() => setSelectedId(null)} />
           ) : (
@@ -103,7 +103,7 @@ function AreaCovered() {
                   ]}
                 />
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden">
                 {isLoading ? (
                   <div className="space-y-2 p-3">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
                 ) : shown.length ? (
@@ -180,7 +180,7 @@ function RoadDetail({ s, places, onBack }: { s: RoadSegment; places: Map<string,
         </Button>
         {s.passability === "blocked" ? <ReopenRoadDialog road={s} /> : <BlockRoadDialog road={s} />}
       </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden p-4">
         <div>
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-semibold leading-snug">{s.name}</h3>

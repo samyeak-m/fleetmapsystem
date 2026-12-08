@@ -183,7 +183,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
           <Logo tone="light" />
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3 scrollbar-none [&::-webkit-scrollbar]:hidden">
         <NavLinks nav={nav} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
       <div className="border-t border-sidebar-border p-3">

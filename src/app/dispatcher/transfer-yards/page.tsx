@@ -96,8 +96,8 @@ export default function TransferYardsPage() {
         action={<AddYardDialog />}
       />
 
-      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[calc(100dvh-10.5rem)] lg:min-h-[34rem] lg:flex-row">
-        <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-[25rem] lg:shrink-0 lg:border-r">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[calc(100dvh-10.5rem)] lg:min-h-136 lg:flex-row">
+        <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-100 lg:shrink-0 lg:border-r">
           {selected ? (
             <YardDetail y={selected} places={places} roads={roadsHere} onBack={() => setSelectedId(null)} />
           ) : (
@@ -119,7 +119,7 @@ export default function TransferYardsPage() {
                   ]}
                 />
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden">
                 {isLoading ? (
                   <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
                 ) : shown.length ? (
@@ -196,7 +196,7 @@ function YardDetail({ y, places, roads, onBack }: { y: TransferPoint; places: Ma
           All yards
         </Button>
       </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden p-4">
         <div>
           <h3 className="font-semibold leading-snug">{y.name}</h3>
           <p className="mt-1 text-sm text-muted-foreground">{placeName(place)}</p>

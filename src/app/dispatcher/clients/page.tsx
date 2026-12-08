@@ -69,7 +69,7 @@ export default function ClientBookPage() {
         ) : !shown.length ? (
           <EmptyState icon={<BookUser />} title={term ? "No client matches that search" : "No clients yet"} className="m-4" />
         ) : (
-          <Table className="min-w-[56rem] table-fixed">
+          <Table className="min-w-4xl table-fixed">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[28%]">Client</TableHead>

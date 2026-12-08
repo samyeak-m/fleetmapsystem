@@ -150,7 +150,7 @@ function Navigation() {
 
 export default function DriverNavigationPage() {
   return (
-    <React.Suspense fallback={<Skeleton className="h-[480px] rounded-lg" />}>
+    <React.Suspense fallback={<Skeleton className="h-120 rounded-lg" />}>
       <Navigation />
     </React.Suspense>
   );

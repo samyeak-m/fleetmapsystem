@@ -35,7 +35,7 @@ export function ClientReport({ id }: { id: string }) {
     </Link>
   );
 
-  if (book.isLoading) return <Skeleton className="h-[560px] rounded-xl" />;
+  if (book.isLoading) return <Skeleton className="h-140 rounded-xl" />;
   if (!row) {
     return (
       <div className="space-y-4">
@@ -97,7 +97,7 @@ export function ClientReport({ id }: { id: string }) {
         <div className="min-w-0 space-y-4">
           <TableCard title="Deliveries" count={deliveries.length}>
             {deliveries.length ? (
-              <Table className="min-w-[44rem] table-fixed">
+              <Table className="min-w-176 table-fixed">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[30%]">Delivery</TableHead>
@@ -148,7 +148,7 @@ export function ClientReport({ id }: { id: string }) {
 
           <TableCard title="Orders" count={orders.length}>
             {orders.length ? (
-              <Table className="min-w-[44rem] table-fixed">
+              <Table className="min-w-176 table-fixed">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[30%]">Order</TableHead>
@@ -201,7 +201,7 @@ export function ClientReport({ id }: { id: string }) {
 
           <TableCard title="Inquiries" count={inquiries.length} action={<Link href={href("/dispatcher/inquiries")} className="text-sm font-medium text-primary hover:underline">All inquiries</Link>}>
             {inquiries.length ? (
-              <Table className="min-w-[44rem] table-fixed">
+              <Table className="min-w-176 table-fixed">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[30%]">Inquiry</TableHead>

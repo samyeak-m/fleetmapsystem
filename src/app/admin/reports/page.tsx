@@ -48,7 +48,7 @@ const MOVING: DeliveryStatus[] = ["loading", "in_transit", "at_transfer_point", 
 
 export default function AdminReportsPage() {
   return (
-    <React.Suspense fallback={<Skeleton className="h-[600px] rounded-xl" />}>
+    <React.Suspense fallback={<Skeleton className="h-150 rounded-xl" />}>
       <Reports />
     </React.Suspense>
   );

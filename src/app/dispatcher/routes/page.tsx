@@ -105,7 +105,7 @@ export default function RouteIntelligencePage() {
     );
   }
 
-  if (isLoading) return <Skeleton className="h-[600px] rounded-xl" />;
+  if (isLoading) return <Skeleton className="h-150 rounded-xl" />;
 
   const chosenYards = yards.filter((y) => forced.includes(y.location_id));
   const freeYards = yards.filter((y) => !forced.includes(y.location_id));
@@ -129,7 +129,7 @@ export default function RouteIntelligencePage() {
         }
       />
 
-      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[min(44rem,calc(100dvh-10.5rem))] lg:min-h-[34rem] lg:flex-row">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[min(44rem,calc(100dvh-10.5rem))] lg:min-h-136 lg:flex-row">
         <form
           noValidate
           onSubmit={(e) => {
@@ -138,7 +138,7 @@ export default function RouteIntelligencePage() {
           }}
           className="flex min-h-0 flex-col border-border lg:w-[24rem] lg:shrink-0 lg:border-r"
         >
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden p-4">
             <Field label="Fill from an order" optional>
               <Select value={orderId} onValueChange={pickOrder}>
                 <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Choose an order" /></SelectTrigger>

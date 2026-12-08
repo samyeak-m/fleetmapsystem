@@ -94,8 +94,8 @@ export function RoadReports({ reports, isLoading }: { reports: RoadConditionRepo
   const count = (f: Filter) => (f === "all" ? reports.length : reports.filter((r) => GROUP[f].includes(r.state)).length);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[calc(100dvh-10.5rem)] lg:min-h-[34rem] lg:flex-row">
-      <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-[25rem] lg:shrink-0 lg:border-r">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[calc(100dvh-10.5rem)] lg:min-h-136 lg:flex-row">
+      <aside className="order-2 flex min-h-0 flex-col border-border lg:order-1 lg:w-100 lg:shrink-0 lg:border-r">
         {selected ? (
           <ReportDetail r={selected} onMap={!!selectedLine} onBack={() => setSelectedId(null)} />
         ) : (
@@ -117,7 +117,7 @@ export function RoadReports({ reports, isLoading }: { reports: RoadConditionRepo
                 ]}
               />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden">
               {isLoading ? (
                 <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
               ) : shown.length ? (
@@ -185,7 +185,7 @@ function ReportDetail({ r, onMap, onBack }: { r: RoadConditionReport; onMap: boo
           All reports
         </Button>
       </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden p-4">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-semibold leading-snug">{r.roadName}</h3>
           <RoadStateBadge state={r.state} />

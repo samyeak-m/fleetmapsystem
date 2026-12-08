@@ -60,7 +60,7 @@ export default function InquiriesPage() {
           ) : !shown.length ? (
             <EmptyState icon={<Inbox />} title="No inquiries here" description="Log one when a client asks for a price." className="m-4" />
           ) : (
-            <Table className="min-w-[56rem] table-fixed">
+            <Table className="min-w-4xl table-fixed">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[20%]">Client</TableHead>

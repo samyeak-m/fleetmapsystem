@@ -247,7 +247,7 @@ export function RankedBars({ items, format }: { items: Datum[]; format: ValueFor
           </div>
           <div className="h-2 bg-muted/70">
             <div
-              className="h-full rounded-r-[4px] bg-chart-1"
+              className="h-full rounded-r-sm bg-chart-1"
               style={{ width: `${(it.value / max) * 100}%` }}
               title={`${it.label}: ${formatValue(it.value, format)}`}
             />

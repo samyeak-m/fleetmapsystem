@@ -75,7 +75,7 @@ export default function HaulOrdersPage() {
           ) : !shown.length ? (
             <EmptyState icon={<Package />} title="No orders here" className="m-4" />
           ) : (
-            <Table className="min-w-[56rem] table-fixed">
+            <Table className="min-w-4xl table-fixed">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[20%] 2xl:w-[24%]">Client</TableHead>

@@ -34,7 +34,7 @@ export function OrderDetail({ code, listPath, listLabel = "Orders" }: { code: st
     </Link>
   );
 
-  if (isLoading) return <Skeleton className="h-[560px] rounded-lg" />;
+  if (isLoading) return <Skeleton className="h-140 rounded-lg" />;
   if (!order) {
     return (
       <div className="space-y-4">

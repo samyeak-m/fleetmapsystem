@@ -160,7 +160,7 @@ export function Layout({
         <dl className="grid grid-cols-2 gap-px border-b border-border bg-border xl:grid-cols-4">
           {stats}
         </dl>
-        <div className="h-[420px] lg:h-auto lg:min-h-[260px] lg:flex-1">{map}</div>
+        <div className="h-105 lg:h-auto lg:min-h-[260px] lg:flex-1">{map}</div>
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-lg border border-border bg-card p-4 shadow-xs">

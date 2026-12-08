@@ -111,7 +111,7 @@ function PhotoPanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl p-8 text-white sm:p-10">
+    <div className="relative isolate flex min-h-105 flex-col justify-end overflow-hidden rounded-3xl p-8 text-white sm:p-10">
       <Image src={image} alt={alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="-z-10 object-cover" />
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-[rgb(15_20_25/0.92)] via-[rgb(15_20_25/0.55)] to-[rgb(15_20_25/0.1)]" />
       <h3 className="font-display text-4xl font-bold leading-none">{title}</h3>

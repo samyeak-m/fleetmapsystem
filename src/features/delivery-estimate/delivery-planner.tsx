@@ -366,7 +366,7 @@ export function DeliveryPlanner({
   return (
     <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
       {/* Inputs */}
-      <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
         {orderCode ? (
           <section role="status" className="flex gap-3 rounded-xl border border-border bg-card px-4 py-3.5 text-sm shadow-xs">
             <ClipboardList className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -614,7 +614,7 @@ export function DeliveryPlanner({
           <div className="rounded-xl border border-border bg-card text-sm shadow-xs">
             <ol className="grid gap-4 p-5">
               {pickups.map((p, i) => (
-                <li key={p.warehouseId} className="relative flex gap-3 after:absolute after:-bottom-3 after:left-[11px] after:top-7 after:border-l-2 after:border-dashed after:border-border">
+                <li key={p.warehouseId} className="relative flex gap-3 after:absolute after:-bottom-3 after:left-2.75 after:top-7 after:border-l-2 after:border-dashed after:border-border">
                   {pickups.length > 1 ? (
                     <RunChip n={i + 1} />
                   ) : (
@@ -655,7 +655,7 @@ export function DeliveryPlanner({
 
       {/* Map + results */}
       <div className="flex flex-col gap-4">
-        <div className="relative h-[440px] overflow-hidden rounded-lg border border-border shadow-xs">
+        <div className="relative h-110 overflow-hidden rounded-lg border border-border shadow-xs">
           <MapCanvas
             center={VALLEY_CENTER}
             markers={markers}

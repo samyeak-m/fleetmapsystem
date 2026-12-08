@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 export default function SupplierWarehousesPage() {
   return (
-    <React.Suspense fallback={<Skeleton className="h-[480px] rounded-lg" />}>
+    <React.Suspense fallback={<Skeleton className="h-120 rounded-lg" />}>
       <Warehouses />
     </React.Suspense>
   );
@@ -52,18 +52,18 @@ function Warehouses() {
         action={<AddWarehouseDialog />}
       />
       {isLoading ? (
-        <Skeleton className="h-[480px] rounded-lg" />
+        <Skeleton className="h-120 rounded-lg" />
       ) : !warehouses.length ? (
         <EmptyState icon={<WarehouseIcon />} title="No warehouses yet" description="Add a pickup location so delivery routes have somewhere to start." />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="h-[420px] overflow-hidden rounded-lg border border-border bg-card shadow-xs lg:h-[calc(100dvh-11rem)] lg:min-h-[420px]">
+          <div className="h-105 overflow-hidden rounded-lg border border-border bg-card shadow-xs lg:h-[calc(100dvh-11rem)] lg:min-h-105">
             <MapCanvas center={VALLEY_CENTER} markers={markers} selected={selected} onMarkerClick={pickOnMap} focus={focus} fitMarkers className="size-full" />
           </div>
           <ul
             ref={listRef}
             aria-label="Warehouses"
-            className="space-y-2 overscroll-contain [scrollbar-width:none] lg:sticky lg:top-20 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:hidden"
+            className="space-y-2 overscroll-contain scrollbar-none lg:sticky lg:top-20 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:hidden"
           >
             {warehouses.map((w) => {
               const active = w.id === selected;
