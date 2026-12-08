@@ -1642,6 +1642,22 @@ const ORDER_SEED: OrderSeed[] = [
     createdDaysAgo: 40,
     items: [['Cement (PPC)', 800, 'bags', 40000]],
   },
+  {
+    id: 'ord-1010',
+    number: 'HR-ORD-1010',
+    customer: 'cus-upper-tamakoshi',
+    project: 'prj-tamakoshi-singati',
+    factory: 'fac-birgunj',
+    status: 'pending',
+    priority: 'standard',
+    dueInDays: 13,
+    createdDaysAgo: 1,
+    items: [
+      ['Cement (OPC 43 grade)', 600, 'bags', 30000],
+      ['Steel rods (12 mm TMT)', 8, 'tons', 8000],
+    ],
+    notes: 'Powerhouse yard slab. Can wait for a shared truck from Birgunj.',
+  },
 ];
 
 export const SEED_ORDERS: Order[] = ORDER_SEED.map((o) => ({

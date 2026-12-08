@@ -138,7 +138,7 @@ export default function RouteIntelligencePage() {
           }}
           className="flex min-h-0 flex-col border-border lg:w-[24rem] lg:shrink-0 lg:border-r"
         >
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
             <Field label="Fill from an order" optional>
               <Select value={orderId} onValueChange={pickOrder}>
                 <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Choose an order" /></SelectTrigger>

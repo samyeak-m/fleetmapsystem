@@ -3,7 +3,7 @@ import { db, type NetworkStore } from "@/lib/network/store";
 import { planRoute, type RouteNetwork } from "@/lib/network/route-engine";
 import { planSharedLoad } from "@/lib/network/shared-load";
 import { estimateFromPlan } from "@/lib/network/inquiry";
-import { CATEGORY_CODES, CONDITION_ORDER, PASSABILITY_LABEL } from "@/lib/network/constants";
+import { CATEGORY_CODES, CATEGORY_RANK, CONDITION_ORDER, PASSABILITY_LABEL, syncCategories } from "@/lib/network/constants";
 import { haversineKm } from "@/lib/network/geo";
 import { CATEGORY_LIMITS, PRICING_LIMITS } from "@/lib/network/limits";
 import { LEG_STATUS_LABEL, isLegDone, nextLegStatus } from "@/lib/network/legs";
@@ -15,17 +15,21 @@ import type {
   Inquiry,
   Order,
   RoadSegment,
+  TransferPoint,
   RoutePlan,
   VehicleCategory,
+  VehicleCategoryCode,
 } from "@/lib/network/types";
 import type {
   ClientBookRow,
   HaulApi,
   HaulDelivery,
   HaulOrder,
+  NewCategory,
   NewInquiry,
   NewRoadSegment,
   SegmentStatus,
+  NewTransferPoint,
   PlanInput,
   PricingOverrides,
   Replan,
@@ -57,6 +61,16 @@ const range = (v: unknown, field: string, min: number, max: number) => {
   if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) invalid(`${field} must be between ${min} and ${max}.`);
   return v;
 };
+/** A bigger class must carry more than every smaller one, or the planner picks the wrong truck. */
+function checkPayloadOrder(all: VehicleCategory[], cat: VehicleCategory) {
+  const others = all.filter((c) => c.id !== cat.id);
+  const bigger = others.filter((c) => c.wheel_count > cat.wheel_count).sort((a, b) => a.wheel_count - b.wheel_count)[0];
+  const smaller = others.filter((c) => c.wheel_count < cat.wheel_count).sort((a, b) => b.wheel_count - a.wheel_count)[0];
+  const kg = (n: number) => `${n.toLocaleString("en-US")} kg`;
+  if (bigger && cat.max_payload_kg >= bigger.max_payload_kg) invalid(`Payload must be below the ${bigger.name} (${kg(bigger.max_payload_kg)}).`);
+  if (smaller && cat.max_payload_kg <= smaller.max_payload_kg) invalid(`Payload must be above the ${smaller.name} (${kg(smaller.max_payload_kg)}).`);
+}
+
 const weight = (kg: unknown) => range(kg, "Cargo weight (kg)", 100, 500_000);
 const futureDate = (v: string | null | undefined, field: string) => {
   if (!v) return null;
@@ -143,6 +157,50 @@ function toDelivery(s: NetworkStore, d: Delivery): HaulDelivery {
 
 const event = (s: NetworkStore, deliveryId: string, leg: number | null, type: string, description: string, actor = "Operations desk") =>
   s.events.push({ id: uid("evt"), delivery_id: deliveryId, leg_sequence: leg, event_type: type, description, actor, latitude: null, longitude: null, created_at: now() });
+
+function openDelivery(s: NetworkStore, order: Order, p: RoutePlan): Delivery {
+  const d: Delivery = {
+    id: uid("dlv"),
+    delivery_number: nextNumber(s.deliveries.map((x) => x.delivery_number), "HR-DLV", 5001),
+    order_id: order.id,
+    status: "pending",
+    estimated_cost_npr: null,
+    quoted_price_npr: null,
+    estimated_arrival: null,
+    progress_percent: 0,
+    current_leg_sequence: null,
+    route_plan: null,
+    created_at: now(),
+    updated_at: now(),
+  };
+  applyPlan(d, p);
+  s.deliveries.push(d);
+  assignLegs(s, d, p);
+  order.status = "assigned";
+  event(s, d.id, null, "order_confirmed", `${d.delivery_number} created from ${order.order_number}: ${describePlan(p)}`);
+  return d;
+}
+
+function sharedPlanFor(s: NetworkStore, orderIds: [string, string]) {
+  if (orderIds[0] === orderIds[1]) invalid("Pick two different orders.");
+  const parties = orderIds.map((id) => {
+    const o = s.orders.find((x) => x.id === id) ?? missing("Order");
+    const factory = s.factories.find((f) => f.id === o.factory_id);
+    const project = s.projects.find((p) => p.id === o.project_id);
+    if (!factory?.location_id || !project?.location_id) invalid(`${o.order_number} has no mapped factory or site.`);
+    return {
+      order_id: o.id,
+      order_number: o.order_number,
+      customer_id: o.customer_id,
+      customer_name: s.customers.find((c) => c.id === o.customer_id)?.name ?? o.customer_id,
+      from_location_id: factory.location_id,
+      to_location_id: project.location_id,
+      to_location_name: project.name,
+      cargo_weight_kg: o.total_weight_kg,
+    };
+  });
+  return planSharedLoad(network(s), [parties[0], parties[1]], { pricing: s.pricing });
+}
 
 /** Picks a free truck of the class, preferring one that is idle. */
 function assignLegs(s: NetworkStore, delivery: Delivery, p: RoutePlan) {
@@ -353,6 +411,32 @@ export const haulMock: HaulApi = {
     return segment;
   },
 
+  async createTransferPoint(input: NewTransferPoint) {
+    await delay();
+    const s = db();
+    const place = s.locations.find((l) => l.id === input.location_id) ?? invalid("Choose where the yard is.");
+    const name = text(input.name, "Yard name");
+    if (s.transfer_points.some((t) => t.location_id === place.id)) invalid(`${place.name} already has a transfer yard.`);
+    if (s.transfer_points.some((t) => t.name.toLowerCase() === name.toLowerCase())) invalid(`A yard called ${name} already exists.`);
+    const cats = CATEGORY_CODES.filter((c) => (input.supported_categories ?? []).includes(c));
+    if (cats.length !== new Set(input.supported_categories ?? []).size) invalid("Choose truck sizes from the list.");
+    if (cats.length < 2) invalid("A yard must take at least two truck sizes, or no truck change can happen there.");
+    const yard: TransferPoint = {
+      id: uid("tp"),
+      name,
+      location_id: place.id,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      supported_categories: cats,
+      has_crane: input.has_crane === true,
+      yard_area_sqm: input.yard_area_sqm == null ? null : range(input.yard_area_sqm, "Yard area (m²)", 50, 1_000_000),
+      operating_hours: optionalText(input.operating_hours, "Hours", 60),
+      notes: optionalText(input.notes, "Notes"),
+    };
+    s.transfer_points = [...s.transfer_points, yard];
+    return yard;
+  },
+
   async updateSegment({ id, road_condition, passability, hazards }: SegmentStatus) {
     await delay();
     const s = db();
@@ -402,8 +486,32 @@ export const haulMock: HaulApi = {
       const limit = CATEGORY_LIMITS[k as keyof VehicleCategory] ?? invalid("Unknown truck limit.");
       (next as Record<string, unknown>)[k] = range(v, ...limit);
     }
+    checkPayloadOrder(s.categories, next);
     s.categories = s.categories.map((c) => (c.id === id ? next : c));
     return { ...next };
+  },
+
+  async createCategory(input: NewCategory) {
+    await delay();
+    const s = db();
+    const name = text(input.name, "Name", 60);
+    const wheels = range(input.wheel_count, "Wheel count", 3, 40);
+    if (!Number.isInteger(wheels)) invalid("Wheel count must be a whole number.");
+    const code: VehicleCategoryCode = `T${wheels}`;
+    if (s.categories.some((c) => c.code === code)) invalid(`A ${wheels}-wheel class already exists.`);
+    if (s.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) invalid(`A class called ${name} already exists.`);
+    const cat = { id: uid("vc"), code, name, wheel_count: wheels, sort_order: 0 } as VehicleCategory;
+    for (const [k, limit] of Object.entries(CATEGORY_LIMITS)) (cat as unknown as Record<string, number>)[k] = range(input[k as keyof NewCategory], ...limit);
+    checkPayloadOrder(s.categories, cat);
+    s.categories = [...s.categories, cat].sort((a, b) => b.wheel_count - a.wheel_count).map((c, i) => ({ ...c, sort_order: i + 1 }));
+    syncCategories(s.categories);
+    const wheelsOf = (c: VehicleCategoryCode) => s.categories.find((x) => x.code === c)?.wheel_count ?? 0;
+    s.transfer_points = s.transfer_points.map((t) =>
+      t.supported_categories.some((c) => wheelsOf(c) > wheels) && t.supported_categories.some((c) => wheelsOf(c) < wheels)
+        ? { ...t, supported_categories: [...t.supported_categories, code].sort((a, b) => CATEGORY_RANK[b] - CATEGORY_RANK[a]) }
+        : t,
+    );
+    return { ...s.categories.find((c) => c.id === cat.id)! };
   },
 
   async listInquiries() {
@@ -571,26 +679,46 @@ export const haulMock: HaulApi = {
     if (s.deliveries.some((d) => d.order_id === order_id)) invalid(`${order.order_number} already has a delivery.`);
     const p = planOrder(s, order, extra);
     if (!p.feasible) invalid(`No truck chain can make this run. ${p.blockers[0] ?? ""}`.trim());
-    const d: Delivery = {
-      id: uid("dlv"),
-      delivery_number: nextNumber(s.deliveries.map((x) => x.delivery_number), "HR-DLV", 5001),
-      order_id,
-      status: "pending",
-      estimated_cost_npr: null,
-      quoted_price_npr: null,
-      estimated_arrival: null,
-      progress_percent: 0,
-      current_leg_sequence: null,
-      route_plan: null,
-      created_at: now(),
-      updated_at: now(),
+    return toDelivery(s, openDelivery(s, order, p));
+  },
+
+  async bookSharedLoad(orderIds) {
+    await delay(400);
+    const s = db();
+    const r = sharedPlanFor(s, orderIds);
+    if (!r.feasible || r.saving_npr <= 0) invalid("This pair isn't worth sharing, so it can't be booked as a shared load.");
+    const orders = orderIds.map((id) => s.orders.find((o) => o.id === id) ?? missing("Order"));
+    for (const o of orders) if (s.deliveries.some((d) => d.order_id === o.id)) invalid(`${o.order_number} already has a delivery.`);
+    const split = r.split_location_id;
+    const plans = orders.map((o) => {
+      const site = s.projects.find((p) => p.id === o.project_id)?.location_id;
+      const p = planOrder(s, o, { forced_transfer_location_ids: split && split !== site ? [split] : [] });
+      if (!p.feasible) invalid(`${o.order_number} can't be routed through ${r.split_location_name}. ${p.blockers[0] ?? ""}`.trim());
+      return p;
+    });
+    const made = orders.map((o, i) => openDelivery(s, o, plans[i]));
+    const [a, b] = made;
+    const legsOf = (d: Delivery) => s.legs.filter((l) => l.delivery_id === d.id).sort((x, y) => x.sequence_number - y.sequence_number);
+    const sharedLegs = (d: Delivery) => {
+      const legs = legsOf(d);
+      const end = legs.findIndex((l) => l.end_location_id === split);
+      return end < 0 ? [] : legs.slice(0, end + 1);
     };
-    applyPlan(d, p);
-    s.deliveries.push(d);
-    assignLegs(s, d, p);
-    order.status = "assigned";
-    event(s, d.id, null, "order_confirmed", `${d.delivery_number} created from ${order.order_number}: ${describePlan(p)}`);
-    return toDelivery(s, d);
+    const shareA = sharedLegs(a);
+    sharedLegs(b).forEach((leg, i) => {
+      const lead = shareA[i];
+      if (!lead?.vehicle_id || lead.category_code !== leg.category_code || leg.vehicle_id === lead.vehicle_id) return;
+      const own = s.vehicles.find((v) => v.id === leg.vehicle_id);
+      if (own) Object.assign(own, { status: "available", assigned_delivery_id: null });
+      leg.vehicle_id = lead.vehicle_id;
+    });
+    made.forEach((d, i) => {
+      const share = r.shares.find((x) => x.order_number === orders[i].order_number);
+      if (share) d.quoted_price_npr = share.total_npr;
+      const other = made[1 - i];
+      event(s, d.id, null, "shared_load", `Shares trucks with ${other.delivery_number} (${orders[1 - i].order_number}) as far as ${r.split_location_name}. Billed ${share ? share.weight_share_percent : 50}% of the shared stretch.`);
+    });
+    return made.map((d) => toDelivery(s, d));
   },
 
   async advanceLeg({ delivery_id, leg_sequence, leg_status }) {
@@ -648,24 +776,6 @@ export const haulMock: HaulApi = {
 
   async sharedLoad(orderIds) {
     await delay(320);
-    const s = db();
-    if (orderIds[0] === orderIds[1]) invalid("Pick two different orders.");
-    const parties = orderIds.map((id) => {
-      const o = s.orders.find((x) => x.id === id) ?? missing("Order");
-      const factory = s.factories.find((f) => f.id === o.factory_id);
-      const project = s.projects.find((p) => p.id === o.project_id);
-      if (!factory?.location_id || !project?.location_id) invalid(`${o.order_number} has no mapped factory or site.`);
-      return {
-        order_id: o.id,
-        order_number: o.order_number,
-        customer_id: o.customer_id,
-        customer_name: s.customers.find((c) => c.id === o.customer_id)?.name ?? o.customer_id,
-        from_location_id: factory.location_id,
-        to_location_id: project.location_id,
-        to_location_name: project.name,
-        cargo_weight_kg: o.total_weight_kg,
-      };
-    });
-    return planSharedLoad(network(s), [parties[0], parties[1]], { pricing: s.pricing });
+    return sharedPlanFor(db(), orderIds);
   },
 };

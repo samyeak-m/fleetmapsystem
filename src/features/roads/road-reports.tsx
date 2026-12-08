@@ -117,7 +117,7 @@ export function RoadReports({ reports, isLoading }: { reports: RoadConditionRepo
                 ]}
               />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {isLoading ? (
                 <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
               ) : shown.length ? (
@@ -185,7 +185,7 @@ function ReportDetail({ r, onMap, onBack }: { r: RoadConditionReport; onMap: boo
           All reports
         </Button>
       </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-semibold leading-snug">{r.roadName}</h3>
           <RoadStateBadge state={r.state} />

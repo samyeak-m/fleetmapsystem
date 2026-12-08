@@ -122,7 +122,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
   critical: 'Critical',
 };
 
-/** Largest category first. Used for ranking restrictions. */
+/** Higher = larger class. Used for ranking restrictions. */
 export const CATEGORY_RANK: Record<VehicleCategoryCode, number> = {
   T22: 5,
   T18: 4,
@@ -140,6 +140,20 @@ export const CATEGORY_SHORT_LABEL: Record<VehicleCategoryCode, string> = {
   T6: '6-wheel',
   T4: '4-wheel',
 };
+
+/**
+ * Keeps the three class tables above in step with the classes that exist, largest first.
+ * ponytail: module-level registry so every reader stays a plain lookup; move to a context if classes ever differ per tenant.
+ */
+export function syncCategories(categories: { code: VehicleCategoryCode; wheel_count: number }[]) {
+  const sorted = [...categories].sort((a, b) => b.wheel_count - a.wheel_count);
+  CATEGORY_CODES.splice(0, CATEGORY_CODES.length, ...sorted.map((c) => c.code));
+  for (const k of Object.keys(CATEGORY_RANK) as VehicleCategoryCode[]) delete CATEGORY_RANK[k];
+  sorted.forEach((c, i) => {
+    CATEGORY_RANK[c.code] = sorted.length - i;
+    CATEGORY_SHORT_LABEL[c.code] = `${c.wheel_count}-wheel`;
+  });
+}
 
 /** Average speed in km/h by road condition before the category speed factor. */
 export const BASE_SPEED_KPH: Record<RoadCondition, number> = {

@@ -7,7 +7,7 @@ import { useCreateRoadReport } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth/context";
 import type { RoadConditionReport } from "@/types";
 import { FormDialog, type Field, type Option } from "@/features/create/create-dialogs";
-import { useCreateHaulOrder, useCreateInquiry, useCreateSegment, useUpdateSegment, useNetwork, useReplyInquiry, useReportDelay } from "@/lib/api/haul-hooks";
+import { useCreateHaulOrder, useCreateInquiry, useCreateSegment, useCreateTransferPoint, useUpdateSegment, useNetwork, useReplyInquiry, useReportDelay } from "@/lib/api/haul-hooks";
 import { INQUIRY_STATUS_LABEL, type Inquiry } from "@/lib/network/types";
 import { CATEGORY_CODES, CATEGORY_SHORT_LABEL, CONDITION_LABEL, CONDITION_ORDER, PASSABILITY_LABEL, PRIORITY_LABEL, hazardLabel } from "@/lib/network/constants";
 import type { Passability, RoadCondition, RoadSegment, VehicleCategoryCode } from "@/lib/network/types";
@@ -256,6 +256,50 @@ export function ReopenRoadDialog({ road }: { road: RoadSegment }) {
           hazards: splitHazards(v.hazards),
         });
         await fileReport(road, v.condition as RoadCondition);
+      }}
+    />
+  );
+}
+
+export function AddYardDialog() {
+  const create = useCreateTransferPoint();
+  const { data } = useNetwork();
+  const taken = new Set((data?.transfer_points ?? []).map((t) => t.location_id));
+  const places: Option[] = (data?.locations ?? [])
+    .filter((l) => !taken.has(l.id))
+    .map((l) => ({ value: l.id, label: l.district ? `${l.name}, ${l.district}` : l.name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const sizes = CATEGORY_CODES.map((c) => ({ value: c, label: CATEGORY_SHORT_LABEL[c] }));
+  return (
+    <FormDialog
+      title="Add transfer yard"
+      description="Route planning can change trucks here right away."
+      trigger={<Button><Plus className="size-4" />Add yard</Button>}
+      submitLabel="Add yard"
+      successMessage="Transfer yard added."
+      fields={[
+        { name: "name", label: "Yard name", required: true, placeholder: "For example Lamosangu Cargo Yard" },
+        { name: "place", label: "Place", options: places, required: true, placeholder: "Choose a place", requiredMessage: "Choose where the yard is.", hint: "Places that already have a yard are not listed." },
+        { name: "largest", label: "Largest truck it takes", options: sizes, required: true, defaultValue: "T18", half: true },
+        { name: "smallest", label: "Smallest truck it handles", options: sizes, required: true, defaultValue: "T6", half: true },
+        { name: "crane", label: "Crane on site", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No, hand or forklift" }], required: true, defaultValue: "no", half: true },
+        { name: "area", label: "Yard area (m²)", type: "number", min: 50, max: 1_000_000, step: "any", half: true },
+        { name: "hours", label: "Hours", placeholder: "For example 07:00 - 18:00", half: true },
+        { name: "notes", label: "Notes", placeholder: "Access, permits or handling limits", half: true },
+      ]}
+      onSubmit={(v) => {
+        const from = CATEGORY_CODES.indexOf(v.largest as VehicleCategoryCode);
+        const to = CATEGORY_CODES.indexOf(v.smallest as VehicleCategoryCode);
+        if (from >= to) return Promise.reject(new Error("The largest truck must be bigger than the smallest one."));
+        return create.mutateAsync({
+          name: v.name,
+          location_id: v.place,
+          supported_categories: CATEGORY_CODES.slice(from, to + 1),
+          has_crane: v.crane === "yes",
+          yard_area_sqm: v.area ? Number(v.area) : null,
+          operating_hours: v.hours || null,
+          notes: v.notes || null,
+        });
       }}
     />
   );

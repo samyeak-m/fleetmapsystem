@@ -103,7 +103,7 @@ function AreaCovered() {
                   ]}
                 />
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {isLoading ? (
                   <div className="space-y-2 p-3">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
                 ) : shown.length ? (
@@ -180,7 +180,7 @@ function RoadDetail({ s, places, onBack }: { s: RoadSegment; places: Map<string,
         </Button>
         {s.passability === "blocked" ? <ReopenRoadDialog road={s} /> : <BlockRoadDialog road={s} />}
       </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4">
         <div>
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-semibold leading-snug">{s.name}</h3>

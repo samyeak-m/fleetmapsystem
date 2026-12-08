@@ -1,36 +1,22 @@
 "use client";
 import * as React from "react";
-import { ChevronRight, Download, PackageOpen } from "lucide-react";
-import type { Order, OrderStatus, Product } from "@/types";
+import { PackageOpen } from "lucide-react";
+import type { Order, Product } from "@/types";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/common/misc";
 import { Kpi, KpiStrip } from "@/components/common/kpi";
-import { RankedBars, TimeChart, formatValue } from "@/components/charts";
-import { inRange, localDay, timeline, type DayRange } from "@/lib/reports/range";
+import { RankedBars, formatValue } from "@/components/charts";
+import { inRange, localDay, type DayRange } from "@/lib/reports/range";
 import { DateRangeFilter, presetRange } from "@/features/reports/date-range";
 import { sameItem } from "@/lib/logistics/source";
 import { OrdersTable } from "@/components/logistics/orders-table";
 import { ChartCard } from "@/features/overview/overview-dashboard";
-import { day, downloadCsv, tally, type Dataset } from "@/features/reports/reports";
+import { BOOKED, ENQUIRY, ExportMenu, MISSED, OutcomeCard, PIPELINE, StageStrip, TrendCard, day, downloadCsv, tally, type Dataset, type TrendMetric } from "@/features/reports/reports";
 import { useOrders, useProducts, useQuotations } from "@/lib/api/hooks";
 import { formatNumber, sentenceFromSnake } from "@/lib/formatting";
 import { currentVersion, quotationState, type QuotationState } from "@/lib/quotations";
-import { cn } from "@/lib/utils";
 
-const ENQUIRY: OrderStatus[] = ["enquiry_submitted", "awaiting_supplier"];
-const QUOTED: OrderStatus[] = ["quotation_received", "awaiting_buyer_approval"];
-const BOOKED: OrderStatus[] = ["confirmed", "awaiting_dispatch", "assigned", "ready_for_pickup", "picked_up", "in_transit"];
-const MISSED: OrderStatus[] = ["failed_delivery", "cancelled", "rejected"];
-
-const PIPELINE: { label: string; statuses: OrderStatus[] }[] = [
-  { label: "Enquiry", statuses: ENQUIRY },
-  { label: "Quoted", statuses: QUOTED },
-  { label: "In progress", statuses: BOOKED },
-  { label: "Delivered", statuses: ["delivered"] },
-];
 
 const OUTCOMES: { state: QuotationState; label: string; dot: string }[] = [
   { state: "accepted", label: "Accepted", dot: "bg-success" },
@@ -38,8 +24,6 @@ const OUTCOMES: { state: QuotationState; label: string; dot: string }[] = [
   { state: "expired", label: "Expired", dot: "bg-muted-foreground/50" },
   { state: "rejected", label: "Rejected", dot: "bg-destructive" },
 ];
-
-type Export = Omit<Dataset, "description">;
 
 const sum = (xs: { total: number | null }[]) => xs.reduce((a, o) => a + (o.total ?? 0), 0);
 const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
@@ -73,7 +57,7 @@ export default function SupplierReportsPage() {
   const finished = delivered.length + failed;
   const enquiries = orders.filter((o) => ENQUIRY.includes(o.status)).length;
 
-  const datasets: Export[] = [
+  const datasets: Dataset[] = [
     {
       key: "orders", title: "Orders", count: orders.length,
       download: () =>
@@ -130,7 +114,7 @@ export default function SupplierReportsPage() {
       <Pipeline orders={orders} />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Trend orders={orders} range={range} className="lg:col-span-2" />
+        <TrendCard noun="Orders" items={orders} at={createdAt} metrics={METRICS} range={range} className="lg:col-span-2" />
         <Quotations states={quotations.map((q) => quotationState(q))} />
       </div>
 
@@ -173,105 +157,28 @@ export default function SupplierReportsPage() {
   );
 }
 
-function ExportMenu({ datasets }: { datasets: Export[] }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline">
-          <Download className="size-4" />
-          Export CSV
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        {datasets.map((d) => (
-          <DropdownMenuItem key={d.key} disabled={!d.count} onSelect={d.download} className="justify-between">
-            {d.title}
-            <span className="text-xs text-muted-foreground tabular-nums">{plural(d.count, "row")}</span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function Pipeline({ orders }: { orders: Order[] }) {
-  const stages = PIPELINE.map((s) => {
-    const rows = orders.filter((o) => s.statuses.includes(o.status));
-    return { label: s.label, count: rows.length, value: sum(rows) };
-  });
-  const missed = orders.filter((o) => MISSED.includes(o.status));
-  const most = Math.max(1, ...stages.map((s) => s.count));
-
-  return (
-    <section className="rounded-xl border border-border bg-card shadow-xs">
-      <header className="flex items-baseline gap-2 border-b border-border px-5 py-3.5">
-        <h3 className="text-sm font-semibold">Order pipeline</h3>
-        <span className="text-sm text-muted-foreground tabular-nums">{orders.length}</span>
-      </header>
-      <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,0.8fr)]">
-        {stages.map((s, i) => (
-          <div key={s.label} className="relative min-w-0 bg-card px-4 py-4 sm:px-5">
-            {i < stages.length - 1 ? (
-              <ChevronRight aria-hidden className="absolute -right-2.5 top-1/2 z-10 hidden size-5 -translate-y-1/2 rounded-full border border-border bg-card p-0.5 text-muted-foreground lg:block" />
-            ) : null}
-            <p className="text-sm text-muted-foreground">{s.label}</p>
-            <p className="mt-1 font-display text-2xl font-bold tabular-nums">{formatNumber(s.count)}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{s.value ? formatValue(s.value, "npr", true) : "Not priced"}</p>
-            <div className="mt-3 h-1.5 bg-muted/70" title={`${s.label}: ${plural(s.count, "order")}`}>
-              <div className="h-full rounded-r-[4px] bg-chart-1" style={{ width: `${(s.count / most) * 100}%` }} />
-            </div>
-          </div>
-        ))}
-        <div className="col-span-2 bg-card px-4 py-4 sm:px-5 lg:col-span-1">
-          <p className="text-sm text-muted-foreground">Not delivered</p>
-          <p className={cn("mt-1 font-display text-2xl font-bold tabular-nums", missed.length && "text-destructive")}>{formatNumber(missed.length)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">{missed.length ? formatValue(sum(missed), "npr", true) : "None"}</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const METRICS = [
-  { key: "value", label: "Value", format: "npr" as const, of: (o: Order) => o.total ?? 0 },
-  { key: "count", label: "Orders", format: "number" as const, of: () => 1 },
+const METRICS: TrendMetric<Order>[] = [
+  { key: "value", label: "Value", format: "npr", of: (o) => o.total ?? 0 },
+  { key: "count", label: "Orders", format: "number", of: () => 1 },
 ];
+const createdAt = (o: Order) => o.createdAt;
 
 const categoryOf = (o: Order, products: Product[]) =>
   products.find((p) => sameItem(p, { name: o.productName, supplierName: o.supplierName }))?.categoryName ?? "Unlisted";
 
-const GRAIN_TITLE = { day: "Orders by day", week: "Orders by week", month: "Orders by month" };
-
-function Trend({ orders, range, className }: { orders: Order[]; range: DayRange; className?: string }) {
-  const [metric, setMetric] = React.useState(METRICS[0]);
-  const { grain, points } = React.useMemo(() => timeline(orders, (o) => o.createdAt, metric.of, range), [orders, metric, range]);
-  const heading = GRAIN_TITLE[grain];
-  const title = `${heading}, ${metric.key === "value" ? "value" : "count"}`;
+function Pipeline({ orders }: { orders: Order[] }) {
+  const missed = orders.filter((o) => MISSED.includes(o.status));
   return (
-    <section className={cn("flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs", className)}>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{heading}</h3>
-        <div role="group" aria-label="Measure" className="inline-flex rounded-md border border-border p-0.5">
-          {METRICS.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              aria-pressed={m.key === metric.key}
-              onClick={() => setMetric(m)}
-              className={cn(
-                "rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                m.key === metric.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </header>
-      <div className="mt-4 min-h-0 flex-1">
-        <TimeChart key={metric.key} points={points} format={metric.format} kind="column" label={title} minHeight={240} />
-      </div>
-    </section>
+    <StageStrip
+      title="Order pipeline"
+      total={orders.length}
+      stages={PIPELINE.map((st) => {
+        const rows = orders.filter((o) => st.statuses.includes(o.status));
+        const value = sum(rows);
+        return { label: st.label, count: rows.length, note: value ? formatValue(value, "npr", true) : "Not priced" };
+      })}
+      tail={{ label: "Not delivered", count: missed.length, note: missed.length ? formatValue(sum(missed), "npr", true) : "None" }}
+    />
   );
 }
 
@@ -279,29 +186,12 @@ function Quotations({ states, className }: { states: QuotationState[]; className
   const count = (s: QuotationState) => states.filter((x) => x === s).length;
   const decided = count("accepted") + count("rejected") + count("expired");
   return (
-    <ChartCard title="Quotations" className={className}>
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-3xl font-bold tabular-nums">{decided ? `${Math.round((count("accepted") / decided) * 100)}%` : "No data"}</span>
-        <span className="text-sm text-muted-foreground">won of {plural(decided, "decided quote")}</span>
-      </div>
-      {states.length ? (
-        <div className="mt-4 flex h-2 gap-0.5" role="img" aria-label={OUTCOMES.map((o) => `${o.label} ${count(o.state)}`).join(", ")}>
-          {OUTCOMES.map((o) =>
-            count(o.state) ? (
-              <span key={o.state} className={cn("rounded-[2px]", o.dot)} style={{ flexGrow: count(o.state), flexBasis: 0 }} title={`${o.label}: ${count(o.state)}`} />
-            ) : null,
-          )}
-        </div>
-      ) : null}
-      <ul className="mt-4 divide-y divide-border border-y border-border">
-        {OUTCOMES.map((o) => (
-          <li key={o.state} className="flex items-center gap-2.5 py-2.5 text-sm">
-            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", o.dot)} />
-            <span className="flex-1">{o.label}</span>
-            <span className="font-medium tabular-nums">{formatNumber(count(o.state))}</span>
-          </li>
-        ))}
-      </ul>
-    </ChartCard>
+    <OutcomeCard
+      title="Quotations"
+      className={className}
+      rate={decided ? `${Math.round((count("accepted") / decided) * 100)}%` : "No data"}
+      rateNote={`won of ${plural(decided, "decided quote")}`}
+      parts={OUTCOMES.map((o) => ({ label: o.label, count: count(o.state), dot: o.dot }))}
+    />
   );
 }

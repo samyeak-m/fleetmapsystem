@@ -8,12 +8,14 @@ const patch = (body: unknown) => ({ method: "PATCH", body: JSON.stringify(body) 
 export const haulRest: HaulApi = {
   getNetwork: () => request("/route/network"),
   createSegment: (input) => request("/road-segments", post(input)),
+  createTransferPoint: (input) => request("/transfer-points", post(input)),
   updateSegment: ({ id, ...input }) => request(`/road-segments/${encodeURIComponent(id)}`, patch({ ...input, last_surveyed_at: new Date().toISOString() })),
   planRoute: (input) => request("/route/plan", post(input)),
 
   getPricing: () => request("/pricing"),
   updatePricing: (input) => request("/pricing", patch(input)),
   updateCategory: ({ id, ...input }) => request(`/vehicle-categories/${id}`, patch(input)),
+  createCategory: (input) => request("/vehicle-categories", post(input)),
 
   listInquiries: () => request("/inquiries"),
   createInquiry: (input) => request("/inquiries", post(input)),
@@ -34,4 +36,5 @@ export const haulRest: HaulApi = {
   replan: ({ delivery_id, ...input }) => request(`/deliveries/${delivery_id}/replan`, post(input)),
 
   sharedLoad: (orderIds) => request("/route/shared-load", post({ order_ids: orderIds })),
+  bookSharedLoad: (orderIds) => request("/deliveries/shared", post({ order_ids: orderIds })),
 };

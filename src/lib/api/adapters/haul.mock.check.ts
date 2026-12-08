@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { haulMock as api } from "./haul.mock";
 import { db } from "@/lib/network/store";
 import { nextLegStatus } from "@/lib/network/legs";
+import { CATEGORY_CODES, CATEGORY_RANK, CATEGORY_SHORT_LABEL } from "@/lib/network/constants";
 
 const rejects = async (p: Promise<unknown>, pattern: RegExp) => {
   await assert.rejects(p, (e: Error) => pattern.test(e.message));
@@ -111,6 +112,62 @@ async function main() {
   const reopened = await api.updateSegment({ id: made.id, road_condition: "caution", passability: "open", hazards: ["Rockfall"] });
   assert.equal(reopened.passability, "open");
   await rejects(api.updateSegment({ id: "nope", road_condition: "good", passability: "open", hazards: [] }), /not found|Road/);
+
+  const yardsBefore = (await api.getNetwork()).transfer_points;
+  const freePlace = netBefore.locations.find((l) => !yardsBefore.some((t) => t.location_id === l.id))!;
+  const yard = { name: "Test cargo yard", location_id: freePlace.id, supported_categories: ["T18", "T10", "T6"] as ("T18" | "T10" | "T6")[], has_crane: false, yard_area_sqm: 2000, operating_hours: null, notes: null };
+  await rejects(api.createTransferPoint({ ...yard, supported_categories: ["T10"] }), /at least two truck sizes/);
+  await rejects(api.createTransferPoint({ ...yard, location_id: yardsBefore[0].location_id }), /already has a transfer yard/);
+  await rejects(api.createTransferPoint({ ...yard, name: yardsBefore[0].name.toUpperCase() }), /already exists/);
+  await rejects(api.createTransferPoint({ ...yard, yard_area_sqm: 10 }), /Yard area/);
+  await rejects(api.createTransferPoint({ ...yard, name: " " }), /Yard name is required/);
+  const madeYard = await api.createTransferPoint(yard);
+  const yardsAfter = (await api.getNetwork()).transfer_points;
+  assert.equal(yardsAfter.length, yardsBefore.length + 1);
+  assert.ok(yardsAfter !== yardsBefore, "a new yard replaces the list so the UI re-renders");
+  assert.equal(madeYard.latitude, freePlace.latitude, "the yard sits on its place");
+
+  const pool = db().orders.filter((o) => !db().deliveries.some((d) => d.order_id === o.id));
+  const pair = (() => {
+    for (const x of pool) for (const y of pool) if (x.id < y.id && x.factory_id === y.factory_id && x.customer_id !== y.customer_id) return [x.id, y.id] as [string, string];
+    return null;
+  })();
+  assert.ok(pair, "seed has an unbooked same-factory pair");
+  const verdict = await api.sharedLoad(pair);
+  if (verdict.feasible && verdict.saving_npr > 0) {
+    const freeBefore = db().vehicles.filter((v) => v.status === "available").length;
+    const booked = await api.bookSharedLoad(pair);
+    assert.equal(booked.length, 2);
+    assert.deepEqual(booked.map((d) => d.quoted_price_npr), pair.map((id) => verdict.shares.find((x) => x.order_number === db().orders.find((o) => o.id === id)!.order_number)!.total_npr), "each client is billed their share");
+    assert.ok(booked.every((d) => db().events.some((e) => e.delivery_id === d.id && e.event_type === "shared_load")), "both deliveries record the link");
+    const legs = booked.map((d) => d.legs[0]);
+    if (legs[0].category_code === legs[1].category_code && legs[0].vehicle_id) assert.equal(legs[1].vehicle_id, legs[0].vehicle_id, "one truck carries both loads on the shared stretch");
+    assert.ok(db().vehicles.filter((v) => v.status === "available").length < freeBefore);
+    await rejects(api.bookSharedLoad(pair), /already has a delivery/);
+  } else {
+    await rejects(api.bookSharedLoad(pair), /isn't worth sharing/);
+  }
+
+  const t10 = db().categories.find((c) => c.code === "T10")!;
+  const t6 = db().categories.find((c) => c.code === "T6")!;
+  const eight = { ...t6, name: "8-wheel tipper", wheel_count: 8, max_payload_kg: 11000 };
+  await rejects(api.createCategory({ ...eight, wheel_count: 10 }), /10-wheel class already exists/);
+  await rejects(api.createCategory({ ...eight, name: t10.name.toUpperCase() }), /already exists/);
+  await rejects(api.createCategory({ ...eight, wheel_count: 8.5 }), /whole number/);
+  await rejects(api.createCategory({ ...eight, max_payload_kg: t10.max_payload_kg }), /below the 10-wheel/);
+  await rejects(api.createCategory({ ...eight, max_payload_kg: t6.max_payload_kg }), /above the 6-wheel/);
+  await rejects(api.createCategory({ ...eight, width_m: 9 }), /Width/);
+  const madeClass = await api.createCategory(eight);
+  assert.equal(madeClass.code, "T8");
+  assert.deepEqual(db().categories.map((c) => c.code), ["T22", "T18", "T10", "T8", "T6", "T4"], "classes stay in size order");
+  assert.deepEqual(CATEGORY_CODES, ["T22", "T18", "T10", "T8", "T6", "T4"], "the shared class list follows");
+  assert.ok(CATEGORY_RANK.T10 > CATEGORY_RANK.T8 && CATEGORY_RANK.T8 > CATEGORY_RANK.T6, "ranked between its neighbours");
+  assert.equal(CATEGORY_SHORT_LABEL.T8, "8-wheel");
+  assert.ok(db().transfer_points.filter((t) => t.supported_categories.includes("T10") && t.supported_categories.includes("T6")).every((t) => t.supported_categories.includes("T8")), "yards that span it take it");
+  assert.ok(!db().transfer_points.some((t) => t.supported_categories.includes("T8") && !t.supported_categories.some((c) => c === "T10" || c === "T18" || c === "T22")), "yards that only take smaller trucks don't");
+  await rejects(api.updateCategory({ id: madeClass.id, max_payload_kg: t10.max_payload_kg + 1 }), /below the 10-wheel/);
+  const replanned = await api.planRoute({ from_location_id: factory.location_id!, to_location_id: site.location_id!, cargo_weight_kg: 10_000 });
+  assert.ok(replanned.legs.length > 0, "planning still works with the new class");
 
   console.log("haul mock: all checks passed");
 }

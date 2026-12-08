@@ -43,6 +43,7 @@ export interface PlanInput extends RoutePlanRequest {
 
 export type PricingUpdate = Partial<Omit<PricingConfig, "id" | "updated_at">>;
 
+export type NewCategory = Omit<VehicleCategory, "id" | "code" | "sort_order">;
 export type CategoryUpdate = Partial<Omit<VehicleCategory, "id" | "code" | "wheel_count" | "sort_order">> & { id: string };
 
 export interface HaulOrder extends Order {
@@ -146,6 +147,16 @@ export interface NewRoadSegment {
   surveyor_notes: string | null;
 }
 
+export interface NewTransferPoint {
+  name: string;
+  location_id: string;
+  supported_categories: VehicleCategoryCode[];
+  has_crane: boolean;
+  yard_area_sqm: number | null;
+  operating_hours: string | null;
+  notes: string | null;
+}
+
 /** Closing or reopening a road. A blocked road has both condition and traffic set to blocked. */
 export interface SegmentStatus {
   id: string;
@@ -158,11 +169,13 @@ export interface HaulApi {
   getNetwork(): Promise<NetworkSnapshot>;
   createSegment(input: NewRoadSegment): Promise<RoadSegment>;
   updateSegment(input: SegmentStatus): Promise<RoadSegment>;
+  createTransferPoint(input: NewTransferPoint): Promise<TransferPoint>;
   planRoute(input: PlanInput): Promise<RoutePlan>;
 
   getPricing(): Promise<PricingConfig>;
   updatePricing(input: PricingUpdate): Promise<PricingConfig>;
   updateCategory(input: CategoryUpdate): Promise<VehicleCategory>;
+  createCategory(input: NewCategory): Promise<VehicleCategory>;
 
   listInquiries(): Promise<Inquiry[]>;
   createInquiry(input: NewInquiry): Promise<Inquiry>;
@@ -182,4 +195,5 @@ export interface HaulApi {
   replan(input: Replan): Promise<HaulDelivery>;
 
   sharedLoad(orderIds: [string, string]): Promise<SharedLoadPlan>;
+  bookSharedLoad(orderIds: [string, string]): Promise<HaulDelivery[]>;
 }

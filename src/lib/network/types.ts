@@ -9,7 +9,8 @@ export type RoadCondition = 'good' | 'caution' | 'difficult' | 'blocked';
 export type Passability = 'open' | 'restricted' | 'blocked';
 
 /** Vehicle category codes. Rank order is T22 (largest) .. T4 (smallest). */
-export type VehicleCategoryCode = 'T22' | 'T18' | 'T10' | 'T6' | 'T4';
+/** `T` plus the wheel count, e.g. T22. Larger wheel count = larger class. */
+export type VehicleCategoryCode = `T${number}`;
 
 export type OrderStatus =
   | 'pending'
