@@ -38,6 +38,11 @@ export const warehouses: Warehouse[] = [
   { id: "w3", name: "Everest Steel — Balaju", district: "Kathmandu", lat: 27.7349, lng: 85.3015, supplierId: "s3" },
   { id: "w4", name: "Newa Brick — Thimi", district: "Bhaktapur", lat: 27.6823, lng: 85.3846, supplierId: "s4" },
   { id: "w5", name: "Sagarmatha Yard — Satdobato", district: "Lalitpur", lat: 27.6587, lng: 85.3247, supplierId: "s5" },
+  { id: "w6", name: "Himalaya Depot — Hetauda", district: "Makwanpur", lat: 27.4287, lng: 85.0322, supplierId: "s1" },
+  { id: "w7", name: "Valley Aggregates — Bharatpur", district: "Chitwan", lat: 27.6833, lng: 84.4333, supplierId: "s2" },
+  { id: "w8", name: "Everest Steel — Birgunj", district: "Parsa", lat: 27.0104, lng: 84.877, supplierId: "s3" },
+  { id: "w9", name: "Newa Brick — Butwal", district: "Rupandehi", lat: 27.7006, lng: 83.4483, supplierId: "s4" },
+  { id: "w10", name: "Sagarmatha Yard — Pokhara", district: "Kaski", lat: 28.2096, lng: 83.9856, supplierId: "s5" },
 ];
 
 function spec(label: string, value: string | null) {
@@ -171,6 +176,53 @@ export const products: Product[] = [
   },
 ];
 
+/** A listing of the same product from another of the supplier's warehouses: the buyer sees two offers. */
+function alsoAt(id: string, warehouseId: string, rest: Partial<Product>): Product {
+  const base = products.find((x) => x.id === id)!;
+  const w = warehouses.find((x) => x.id === warehouseId)!;
+  return { ...base, ...rest, warehouseId: w.id, warehouseName: w.name, district: w.district };
+}
+
+products.push(
+  alsoAt("p1", "w6", { id: "p14", slug: "opc-53-grade-cement-hetauda", price: 860 }),
+  alsoAt("p4", "w7", { id: "p15", slug: "crushed-stone-20mm-bharatpur", price: 2600 }),
+  alsoAt("p7", "w8", { id: "p16", slug: "tmt-rebar-16mm-birgunj", price: 124 }),
+  alsoAt("p9", "w9", { id: "p17", slug: "machine-made-brick-butwal", price: 19 }),
+  alsoAt("p11", "w10", { id: "p18", slug: "20t-hydraulic-excavator-pokhara", price: 17500 }),
+  alsoAt("p1", "w6", {
+    id: "p19", name: "Sulphate-resistant cement", slug: "sulphate-resistant-cement", price: 1050, minOrderQty: 50,
+    shortDescription: "SRC cement for foundations in sulphate-rich soil, 50 kg bag.",
+    description: "Low C3A cement for foundations, retaining walls and works in contact with sulphate-bearing soil or water.",
+    specs: [spec("Type", "Sulphate resisting"), spec("Bag weight", "50 kg"), spec("Standard", null)],
+  }),
+  alsoAt("p4", "w7", {
+    id: "p20", name: "Boulders 150–300 mm", slug: "boulders-150-300mm", price: 2200, minOrderQty: 5,
+    shortDescription: "River boulders for gabions and retaining walls.",
+    description: "Hard river boulders sorted to 150–300 mm, for gabion baskets, stone masonry and river training.",
+    specs: [spec("Size", "150–300 mm"), spec("Type", "River boulder")], densityKgM3: 1600,
+  }),
+  alsoAt("p7", "w8", {
+    id: "p21", name: "Binding wire 18 gauge", slug: "binding-wire-18-gauge", price: 145, minOrderQty: 25,
+    shortDescription: "Annealed GI binding wire for tying rebar.",
+    description: "Soft annealed binding wire, 18 SWG, supplied in 25 kg coils.",
+    specs: [spec("Gauge", "18 SWG"), spec("Finish", "Annealed"), spec("Coil", "25 kg")],
+  }),
+  alsoAt("p9", "w9", {
+    id: "p22", name: "Fly-ash brick", slug: "fly-ash-brick", price: 17, minOrderQty: 1000,
+    shortDescription: "Machine-pressed fly-ash brick, uniform size.",
+    specs: [spec("Size", "230 × 110 × 75 mm"), spec("Compressive strength", null)],
+  }),
+  alsoAt("p11", "w10", {
+    id: "p23", name: "Wheel loader 3 m³", slug: "wheel-loader-3m3", price: 14000,
+    shortDescription: "Wheel loader with 3 m³ bucket, rental per day.",
+    description: "Articulated wheel loader for stockpile loading and site clearing. Operator included.",
+    specs: [spec("Bucket capacity", "3 m³"), spec("Operating weight", "16,800 kg"), spec("Transport length", "8.2 m"), spec("Transport height", "3.4 m")],
+  }),
+);
+
+for (const c of categories) c.productCount = products.filter((x) => x.categoryId === c.id).length;
+for (const sp of suppliers) sp.productCount = products.filter((x) => x.supplierId === sp.id).length;
+
 export const vehicles: Vehicle[] = [
   { id: "v1", registration: "BA 2 KHA 1234", type: "pickup", typeLabel: "Pickup", make: "Mahindra", model: "Bolero", providerName: "Valley Movers", maxPayloadKg: 1200, grossWeightKg: 2800, lengthM: 4.9, widthM: 1.8, heightM: 1.9, groundClearanceM: 0.2, loadedFuelPer100: 12, emptyFuelPer100: 9, availability: "available", verified: true },
   { id: "v2", registration: "BA 5 CHA 4420", type: "mini_truck", typeLabel: "Mini truck", make: "Tata", model: "407", providerName: "Valley Movers", maxPayloadKg: 2500, grossWeightKg: 5000, lengthM: 6.0, widthM: 2.0, heightM: 2.4, groundClearanceM: 0.22, loadedFuelPer100: 18, emptyFuelPer100: 13, availability: "available", verified: true },
@@ -185,6 +237,11 @@ export const vehicles: Vehicle[] = [
 const now = Date.now();
 const daysAgo = (d: number) => new Date(now - d * 86_400_000).toISOString();
 const dateIn = (d: number) => new Date(now + d * 86_400_000).toISOString().slice(0, 10);
+const finishedAt = (d: number, hour: number, minute: number) => {
+  const t = new Date(now - d * 86_400_000);
+  t.setHours(hour, minute, 0, 0);
+  return t.toISOString();
+};
 
 export const rates: Rate[] = [
   { id: "r1", type: "fuel", label: "Diesel", amount: 161.5, unit: "per litre", currency: "NPR", source: "NOC notice", effectiveStart: daysAgo(6), effectiveEnd: null, verifiedAt: daysAgo(6), status: "active" },
@@ -220,6 +277,18 @@ export const orders: Order[] = [
   { id: "o11", buyerId: "u1", code: "ORD-2047", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Kathmandu", status: "assigned", total: 34500, createdAt: daysAgo(1), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur" },
   { id: "o12", buyerId: "u10", code: "ORD-2049", productName: "PPC cement", supplierName: "Himalaya Cement Depot", quantity: 300, unit: "bag", destinationDistrict: "Kathmandu", status: "awaiting_supplier", total: null, createdAt: daysAgo(1) },
   { id: "o13", buyerId: "u2", code: "ORD-2048", productName: "Hollow concrete block 6\"", supplierName: "Newa Brick Works", quantity: 1200, unit: "piece", destinationDistrict: "Bhaktapur", status: "enquiry_submitted", total: null, createdAt: daysAgo(0) },
+  { id: "o14", buyerId: "u1", code: "ORD-2016", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 100, unit: "bag", destinationDistrict: "Kathmandu", status: "delivered", total: 95000, createdAt: daysAgo(3), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: finishedAt(2, 9, 40) },
+  { id: "o15", buyerId: "u10", code: "ORD-2015", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 8, unit: "m3", destinationDistrict: "Lalitpur", status: "delivered", total: 27600, createdAt: daysAgo(3), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: finishedAt(2, 13, 15) },
+  { id: "o16", buyerId: "u2", code: "ORD-2014", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 5, unit: "m3", destinationDistrict: "Bhaktapur", status: "delivered", total: 19000, createdAt: daysAgo(3), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: finishedAt(2, 11, 5) },
+  { id: "o17", buyerId: "u1", code: "ORD-2013", productName: "TMT rebar 12 mm", supplierName: "Everest Steel House", quantity: 1500, unit: "kg", destinationDistrict: "Kathmandu", status: "delivered", total: 193500, createdAt: daysAgo(4), assignedVehicle: { id: "v3", registration: "BA 7 KHA 7781", typeLabel: "Light truck" }, driverName: "Bikash Tamang", finishedAt: finishedAt(3, 10, 20) },
+  { id: "o18", buyerId: "u2", code: "ORD-2012", productName: "Machine-made brick", supplierName: "Newa Brick Works", quantity: 3000, unit: "piece", destinationDistrict: "Lalitpur", status: "failed_delivery", total: 51000, createdAt: daysAgo(4), assignedVehicle: { id: "v3", registration: "BA 7 KHA 7781", typeLabel: "Light truck" }, driverName: "Bikash Tamang", finishedAt: finishedAt(3, 15, 50) },
+  { id: "o19", buyerId: "u10", code: "ORD-2011", productName: "PPC cement", supplierName: "Himalaya Cement Depot", quantity: 120, unit: "bag", destinationDistrict: "Kathmandu", status: "delivered", total: 98400, createdAt: daysAgo(4), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: finishedAt(3, 12, 30) },
+  { id: "o20", buyerId: "u1", code: "ORD-2010", productName: "Pit sand (coarse)", supplierName: "Valley Aggregates", quantity: 6, unit: "m3", destinationDistrict: "Kavrepalanchok", status: "delivered", total: 15600, createdAt: daysAgo(6), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: finishedAt(5, 8, 55) },
+  { id: "o21", buyerId: "u2", code: "ORD-2009", productName: "Crushed stone 20 mm", supplierName: "Valley Aggregates", quantity: 10, unit: "m3", destinationDistrict: "Bhaktapur", status: "delivered", total: 34500, createdAt: daysAgo(6), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: finishedAt(5, 14, 10) },
+  { id: "o22", buyerId: "u10", code: "ORD-2008", productName: "Hollow concrete block 6\"", supplierName: "Newa Brick Works", quantity: 800, unit: "piece", destinationDistrict: "Kathmandu", status: "delivered", total: 52000, createdAt: daysAgo(7), assignedVehicle: { id: "v2", registration: "BA 5 CHA 4420", typeLabel: "Mini truck" }, driverName: "Bikash Tamang", finishedAt: finishedAt(6, 10, 45) },
+  { id: "o23", buyerId: "u1", code: "ORD-2007", productName: "OPC 53-grade cement", supplierName: "Himalaya Cement Depot", quantity: 80, unit: "bag", destinationDistrict: "Lalitpur", status: "delivered", total: 76000, createdAt: daysAgo(9), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: finishedAt(8, 9, 30) },
+  { id: "o24", buyerId: "u2", code: "ORD-2006", productName: "TMT rebar 16 mm", supplierName: "Everest Steel House", quantity: 1000, unit: "kg", destinationDistrict: "Kathmandu", status: "failed_delivery", total: 134000, createdAt: daysAgo(9), assignedVehicle: { id: "v4", registration: "BA 9 PA 3310", typeLabel: "Medium truck" }, driverName: "Ram Bahadur", finishedAt: finishedAt(8, 16, 20) },
+  { id: "o25", buyerId: "u10", code: "ORD-2005", productName: "River sand (fine)", supplierName: "Valley Aggregates", quantity: 4, unit: "m3", destinationDistrict: "Lalitpur", status: "cancelled", total: 15200, createdAt: daysAgo(10), assignedVehicle: { id: "v5", registration: "BA 4 KHA 9902", typeLabel: "Tipper" }, driverName: "Suresh Gurung", finishedAt: finishedAt(9, 11, 0) },
 ];
 
 export const drivers: Driver[] = [

@@ -49,7 +49,7 @@ export default function SupplierOrdersPage() {
           {isLoading ? (
             <div className="space-y-2 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
           ) : shown.length ? (
-            <OrdersTable orders={shown} />
+            <OrdersTable detailPath="/supplier/orders" orders={shown} />
           ) : (
             <EmptyState icon={<Package />} title="Nothing here" description="No orders match this filter." className="m-4" />
           )}

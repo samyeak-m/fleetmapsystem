@@ -43,25 +43,31 @@ function Shipments() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Shipments" description="Every delivery as a chain of truck legs. Move each leg on as it happens; the timeline records it." />
+      <PageHeader
+        title="Shipments"
+        action={
+          rows.length ? (
+            <CountTabs
+              label="Filter shipments"
+              value={view}
+              onChange={setView}
+              tabs={[
+                { key: "active", label: "On the move", count: rows.filter((d) => d.status !== "delivered").length },
+                { key: "delivered", label: "Delivered", count: rows.filter((d) => d.status === "delivered").length },
+                { key: "all", label: "All", count: rows.length },
+              ]}
+            />
+          ) : undefined
+        }
+      />
       {isLoading ? (
         <Skeleton className="h-[600px] rounded-xl" />
       ) : !rows.length ? (
         <EmptyState icon={<Truck />} title="No shipments yet" description="Create a delivery from a haulage order." />
       ) : (
         <>
-          <CountTabs
-            label="Filter shipments"
-            value={view}
-            onChange={setView}
-            tabs={[
-              { key: "active", label: "On the move", count: rows.filter((d) => d.status !== "delivered").length },
-              { key: "delivered", label: "Delivered", count: rows.filter((d) => d.status === "delivered").length },
-              { key: "all", label: "All", count: rows.length },
-            ]}
-          />
           <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-            <ul className="space-y-2" aria-label="Shipments">
+            <ul className="space-y-2 lg:sticky lg:top-20 lg:-m-1 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:p-1" aria-label="Shipments">
               {shown.map((d) => (
                 <li key={d.id}>
                   <button
@@ -170,14 +176,14 @@ function Detail({ id }: { id: string }) {
 
       {canReplan && plan ? <Replanner key={d.id} delivery={d} /> : null}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         {plan ? (
           <Card>
             <CardHeader><CardTitle className="text-base">Truck chain</CardTitle></CardHeader>
             <CardContent><TransportChain plan={plan} activeLeg={d.current_leg_sequence} /></CardContent>
           </Card>
         ) : null}
-        <Card>
+        <Card className="2xl:sticky 2xl:top-20 2xl:max-h-[calc(100dvh-6rem)] 2xl:overflow-y-auto">
           <CardHeader><CardTitle className="text-base">Timeline</CardTitle></CardHeader>
           <CardContent>
             <ol className="relative space-y-4 border-l border-border pl-5">

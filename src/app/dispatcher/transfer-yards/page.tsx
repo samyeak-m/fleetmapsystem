@@ -38,8 +38,8 @@ export default function TransferYardsPage() {
               </TableHeader>
               <TableBody>
                 {yards.map((y) => (
-                  <TableRow key={y.id} className="align-top">
-                    <TableCell className="max-w-72">
+                  <TableRow key={y.id} className="[&>td]:align-top">
+                    <TableCell className="whitespace-normal max-w-72">
                       <span className="block font-medium">{y.name}</span>
                       <span className="block text-xs text-muted-foreground">{[district(y.location_id), y.notes].filter(Boolean).join(". ")}</span>
                     </TableCell>

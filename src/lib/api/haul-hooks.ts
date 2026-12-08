@@ -31,6 +31,8 @@ function useWrite<I, O>(fn: (input: I) => Promise<O>) {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: ["haul"] }) });
 }
 
+export const useCreateSegment = () => useWrite(haul.createSegment);
+export const useUpdateSegment = () => useWrite(haul.updateSegment);
 export const useUpdateHaulPricing = () => useWrite(haul.updatePricing);
 export const useUpdateCategory = () => useWrite(haul.updateCategory);
 export const useCreateInquiry = () => useWrite(haul.createInquiry);

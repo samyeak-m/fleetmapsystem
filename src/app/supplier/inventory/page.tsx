@@ -1,6 +1,8 @@
 "use client";
 import * as React from "react";
-import { Boxes } from "lucide-react";
+import Link from "next/link";
+import { Boxes, MapPin } from "lucide-react";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import type { Product } from "@/types";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +18,7 @@ type Level = Product["availability"];
 const NEEDS_ATTENTION: Level[] = ["out_of_stock", "low_stock", "made_to_order", "in_stock"];
 
 export default function SupplierInventoryPage() {
+  const href = useWorkspaceHref();
   const { data, isLoading } = useProducts({ perPage: 100 });
   const [filter, setFilter] = React.useState<Level | "all">("all");
   const items = [...(data?.items ?? [])].sort(
@@ -68,7 +71,16 @@ export default function SupplierInventoryPage() {
                       <span className="block font-medium">{p.name}</span>
                       <span className="block text-xs text-muted-foreground">{p.categoryName}</span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{p.warehouseName}</TableCell>
+                    <TableCell>
+                      <Link
+                        href={href(`/supplier/warehouses?w=${encodeURIComponent(p.warehouseId)}`)}
+                        className="inline-flex items-center gap-1.5 rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        title="Show on map"
+                      >
+                        <MapPin className="size-3.5 shrink-0" />
+                        {p.warehouseName}
+                      </Link>
+                    </TableCell>
                     <TableCell className="text-right">
                       {p.price == null ? (
                         <span className="text-muted-foreground">On request</span>

@@ -57,12 +57,15 @@ export interface Field {
   future?: boolean;
   options?: Option[];
   required?: boolean;
+  requiredMessage?: string;
   min?: number;
   max?: number;
   step?: string;
   placeholder?: string;
   hint?: string;
   half?: boolean;
+  /** Three-column forms only: how many columns the field spans. Defaults to 1 when half, else the full row. */
+  span?: 1 | 2;
   defaultValue?: string;
 }
 
@@ -75,7 +78,7 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 function check(f: Field, raw: string): string | null {
   const v = raw.trim();
-  if (!v) return f.required ? `${f.options ? "Choose" : "Enter"} ${lower(f.label)}.` : null;
+  if (!v) return f.required ? (f.requiredMessage ?? `${f.options ? "Choose" : "Enter"} ${lower(f.label)}.`) : null;
   if (f.type === "email" && !EMAIL.test(v)) return "Enter a valid email address.";
   if (f.pattern && !f.pattern.test(v)) return f.patternMessage ?? `Check the ${lower(f.label)}.`;
   if (f.type === "date") {
@@ -100,6 +103,7 @@ export function FormDialog({
   successMessage,
   onSubmit,
   notice,
+  columns = 2,
 }: {
   title: string;
   description: string;
@@ -109,6 +113,7 @@ export function FormDialog({
   successMessage: string;
   onSubmit: (v: Values) => Promise<unknown>;
   notice?: React.ReactNode;
+  columns?: 2 | 3;
 }) {
   const [open, setOpen] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -158,16 +163,24 @@ export function FormDialog({
       }}
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      <DialogContent className={columns === 3 ? "max-w-[calc(100%-2rem)] sm:max-w-3xl" : undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <form noValidate onSubmit={submit} className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <form noValidate onSubmit={submit} className={cn("grid gap-x-4 gap-y-4", columns === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2")}>
           {fields.map((f) => {
             const err = errors[f.name];
             return (
-              <div key={f.name} className={cn("grid gap-1.5", f.half ? "col-span-2 sm:col-span-1" : "col-span-2")}>
+              <div
+                key={f.name}
+                className={cn(
+                  "grid content-start gap-1.5",
+                  columns === 3
+                    ? (f.span ?? (f.half ? 1 : 3)) === 1 ? "sm:col-span-1" : f.span === 2 ? "sm:col-span-2" : "col-span-full"
+                    : f.half ? "col-span-2 sm:col-span-1" : "col-span-2",
+                )}
+              >
                 <Label htmlFor={`f-${f.name}`}>
                   {f.label}
                   {f.required ? null : <span className="font-normal text-muted-foreground">(optional)</span>}
@@ -212,8 +225,8 @@ export function FormDialog({
               </div>
             );
           })}
-          {notice ? <div className="col-span-2">{notice}</div> : null}
-          <DialogFooter className="col-span-2 mt-2">
+          {notice ? <div className="col-span-full">{notice}</div> : null}
+          <DialogFooter className="col-span-full mt-2">
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
             </DialogClose>

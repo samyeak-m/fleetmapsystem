@@ -213,7 +213,6 @@ export const NAV: Record<Role, NavGroup[]> = {
       items: [
         { href: "/admin/dispatcher/area", label: "Area covered", icon: MapIcon },
         { href: "/admin/dispatcher/routes", label: "Route intelligence", icon: Route },
-        { href: "/admin/roads", label: "Roads & conditions", icon: Route },
         { href: "/admin/dispatcher/shared-loads", label: "Shared loads", icon: Combine },
         { href: "/admin/dispatcher/transfer-yards", label: "Transfer yards", icon: Container },
         { href: "/admin/truck-limits", label: "Truck limits", icon: SlidersHorizontal },

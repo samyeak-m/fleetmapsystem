@@ -162,3 +162,8 @@ export const DEMO_MODE_NOTE =
 
 export const POSTGRES_MODE_NOTE =
   'Connected to the PostgreSQL + PostGIS backend. Changes are persisted and broadcast over Socket.IO.';
+
+export const hazardLabel = (h: string) => {
+  const t = h.replace(/[_-]+/g, " ").trim().toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};

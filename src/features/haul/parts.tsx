@@ -95,16 +95,24 @@ export function NetworkMap({
   plan,
   yards = [],
   extra,
+  selected,
+  fitRoads,
   className,
 }: {
   segments: RoadSegment[];
   plan?: RoutePlan | null;
   yards?: TransferPoint[];
   extra?: MapMarker[];
+  /** A road to draw on top and frame, e.g. the row picked in a list beside the map. */
+  selected?: RoadSegment | null;
+  fitRoads?: boolean;
   className?: string;
 }) {
   const roads = React.useMemo(() => roadsLayer(segments), [segments]);
-  const route = React.useMemo(() => planLine(plan), [plan]);
+  const route = React.useMemo<GeoJSON.LineString | null>(
+    () => (selected ? { type: "LineString", coordinates: flip(selected.geometry as [number, number][]) } : planLine(plan)),
+    [plan, selected],
+  );
   const markers = React.useMemo<MapMarker[]>(() => {
     const out: MapMarker[] = yards.map((y) => ({ id: y.id, lat: y.latitude, lng: y.longitude, label: `Transfer yard: ${y.name}`, kind: "yard" }));
     if (plan?.from_location) out.push({ id: "from", lat: plan.from_location.latitude, lng: plan.from_location.longitude, label: plan.from_location.name, kind: "pickup" });
@@ -114,7 +122,7 @@ export function NetworkMap({
   }, [plan, yards, extra]);
   return (
     <div className={cn("overflow-hidden rounded-xl border border-border", className)}>
-      <MapCanvas center={NEPAL.center} zoom={NEPAL.zoom} roads={roads} route={route} markers={markers} className="size-full" />
+      <MapCanvas center={NEPAL.center} zoom={NEPAL.zoom} roads={roads} route={route} routeLabel={selected ? "Selected road" : undefined} markers={markers} fitRoads={fitRoads} className="size-full" />
     </div>
   );
 }
@@ -155,7 +163,7 @@ export function TransportChain({ plan, activeLeg }: { plan: RoutePlan; activeLeg
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {leg.from_location_name} to {leg.to_location_name}
               </p>
-              <dl className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border pt-2.5 sm:grid-cols-4">
+              <dl className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2 border-t border-border pt-2.5">
                 <Metric label="Distance" value={km(leg.distance_km)} />
                 <Metric label="Cargo" value={tonnes(leg.cargo_weight_kg)} />
                 <Metric label="Running time" value={hours(leg.estimated_hours)} />

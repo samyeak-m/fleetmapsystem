@@ -7,6 +7,8 @@ const patch = (body: unknown) => ({ method: "PATCH", body: JSON.stringify(body) 
 /** Matches the HimalRoute Express routes, mounted under /api/v1. */
 export const haulRest: HaulApi = {
   getNetwork: () => request("/route/network"),
+  createSegment: (input) => request("/road-segments", post(input)),
+  updateSegment: ({ id, ...input }) => request(`/road-segments/${encodeURIComponent(id)}`, patch({ ...input, last_surveyed_at: new Date().toISOString() })),
   planRoute: (input) => request("/route/plan", post(input)),
 
   getPricing: () => request("/pricing"),

@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { ClipboardCheck, History, Truck } from "lucide-react";
 import type { Order } from "@/types";
 import { PageHeader } from "@/components/layout/page-header";
@@ -53,6 +55,21 @@ function Crew({ o }: { o: Order }) {
         {o.driverName ? `, ${o.driverName}` : ", no driver"}
       </span>
     </>
+  );
+}
+
+function OrderRow({ o, children }: { o: Order; children: React.ReactNode }) {
+  const router = useRouter();
+  const to = `${usePathname()}/${encodeURIComponent(o.code)}`;
+  return (
+    <TableRow onClick={() => router.push(to)} className="cursor-pointer">
+      <TableCell className="font-mono text-xs text-muted-foreground">
+        <Link href={to} onClick={(e) => e.stopPropagation()} className="rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+          {o.code}
+        </Link>
+      </TableCell>
+      {children}
+    </TableRow>
   );
 }
 
@@ -146,10 +163,7 @@ export function DispatchBoard({
               </TableHeader>
               <TableBody>
                 {waiting.map((o) => (
-                  <TableRow key={o.id}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {o.code}
-                    </TableCell>
+                  <OrderRow key={o.id} o={o}>
                     <TableCell>
                       <Cargo o={o} />
                     </TableCell>
@@ -157,10 +171,10 @@ export function DispatchBoard({
                     <TableCell>
                       <OrderStatusBadge status={o.status} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="cursor-default text-right" onClick={(e) => e.stopPropagation()}>
                       <AssignVehicleDialog order={o} />
                     </TableCell>
-                  </TableRow>
+                  </OrderRow>
                 ))}
               </TableBody>
             </Table>
@@ -190,10 +204,7 @@ export function DispatchBoard({
               </TableHeader>
               <TableBody>
                 {moving.map((o) => (
-                  <TableRow key={o.id}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {o.code}
-                    </TableCell>
+                  <OrderRow key={o.id} o={o}>
                     <TableCell>
                       <Cargo o={o} />
                     </TableCell>
@@ -204,7 +215,7 @@ export function DispatchBoard({
                     <TableCell>
                       <OrderStatusBadge status={o.status} />
                     </TableCell>
-                  </TableRow>
+                  </OrderRow>
                 ))}
               </TableBody>
             </Table>
@@ -235,10 +246,7 @@ export function DispatchBoard({
               </TableHeader>
               <TableBody>
                 {done.map((o) => (
-                  <TableRow key={o.id}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {o.code}
-                    </TableCell>
+                  <OrderRow key={o.id} o={o}>
                     <TableCell>
                       <Cargo o={o} />
                     </TableCell>
@@ -255,7 +263,7 @@ export function DispatchBoard({
                     <TableCell>
                       <OrderStatusBadge status={o.status} />
                     </TableCell>
-                  </TableRow>
+                  </OrderRow>
                 ))}
               </TableBody>
             </Table>

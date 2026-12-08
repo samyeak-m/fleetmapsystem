@@ -142,26 +142,27 @@ export function CountTabs<K extends string>({
   label: string;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none"
-    >
-      {tabs.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          aria-pressed={t.key === value}
-          onClick={() => onChange(t.key)}
-          className={cn(
-            "relative bg-card px-4 py-3.5 text-left transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring",
-            t.key === value && "bg-muted/60 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary",
-          )}
-        >
-          <span className="block text-xs text-muted-foreground">{t.label}</span>
-          <span className="mt-1 block text-2xl font-semibold tabular-nums">{t.count}</span>
-        </button>
-      ))}
+    <div role="group" aria-label={label} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-border bg-card p-1 shadow-xs">
+      {tabs.map((t) => {
+        const on = t.key === value;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(t.key)}
+            className={cn(
+              "inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+              on ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {t.label}
+            <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs font-medium tabular-nums", on ? "bg-primary text-primary-foreground" : t.count ? "bg-muted text-foreground" : "bg-muted/60 text-muted-foreground")}>
+              {t.count}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

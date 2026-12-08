@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { toast } from "sonner";
-import { Check, Route, TriangleAlert, X } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, Route, TriangleAlert, Truck, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,8 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyState } from "@/components/common/misc";
-import { Metric, NetworkMap, PlanCost, TransportChain, hours, km } from "@/features/haul/parts";
+import { NetworkMap, PlanCost, TransportChain, hours, km } from "@/features/haul/parts";
 import { useCreateHaulDelivery, useHaulOrders, useNetwork, usePlanRoute } from "@/lib/api/haul-hooks";
 import type { PlanInput } from "@/lib/api/haul-types";
 import { formatNPR, sentenceFromSnake } from "@/lib/formatting";
@@ -108,144 +107,195 @@ export default function RouteIntelligencePage() {
 
   if (isLoading) return <Skeleton className="h-[600px] rounded-xl" />;
 
+  const chosenYards = yards.filter((y) => forced.includes(y.location_id));
+  const freeYards = yards.filter((y) => !forced.includes(y.location_id));
+  const swap = () => {
+    setFrom(to);
+    setTo(from);
+    setOrderId("");
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="Route intelligence"
-        description="Finds the road path, checks every truck class against every road on it, and plans truck changes where the big trucks can't go."
+        action={
+          order && plan?.feasible ? (
+            <Button onClick={book} disabled={deliver.isPending}>
+              <Truck className="size-4" />
+              {deliver.isPending ? "Creating…" : `Create delivery for ${order.order_number}`}
+            </Button>
+          ) : undefined
+        }
       />
 
-      <Card>
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Fill from an order" optional>
-            <Select value={orderId} onValueChange={pickOrder}>
-              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Choose an order" /></SelectTrigger>
-              <SelectContent>
-                {plannable.map((o) => (
-                  <SelectItem key={o.id} value={o.id}>{o.order_number}: {o.customer_name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Start">
-            <Select value={from} onValueChange={(v) => { setFrom(v); setOrderId(""); }}>
-              <SelectTrigger className="h-10 w-full" aria-label="Start"><SelectValue placeholder="Choose a place" /></SelectTrigger>
-              <SelectContent>{places.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
-          <Field label="Destination">
-            <Select value={to} onValueChange={(v) => { setTo(v); setOrderId(""); }}>
-              <SelectTrigger className="h-10 w-full" aria-label="Destination"><SelectValue placeholder="Choose a place" /></SelectTrigger>
-              <SelectContent>{places.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
-          <Field label="Cargo (tonnes)">
-            <Input className="h-10" inputMode="decimal" value={tonnes} onChange={(e) => { setTonnes(e.target.value); setOrderId(""); }} placeholder="For example 40" />
-          </Field>
-          <Field label="Diesel price, NPR per litre" optional>
-            <Input className="h-10" inputMode="decimal" value={fuel} onChange={(e) => setFuel(e.target.value)} placeholder="Current rate" />
-          </Field>
-          <Field label="Margin (%)" optional>
-            <Input className="h-10" inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder="Current rate" />
-          </Field>
-          <div className="flex items-end gap-2 sm:col-span-2">
-            <Button className="h-10" onClick={() => run()} disabled={planner.isPending}>
-              <Route className="size-4" />
-              {planner.isPending ? "Planning…" : "Plan route"}
-            </Button>
-            {order && plan?.feasible ? (
-              <Button className="h-10" variant="outline" onClick={book} disabled={deliver.isPending}>
-                {deliver.isPending ? "Creating…" : `Create delivery for ${order.order_number}`}
+      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:h-[min(44rem,calc(100dvh-10.5rem))] lg:min-h-[34rem] lg:flex-row">
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            run();
+          }}
+          className="flex min-h-0 flex-col border-border lg:w-[24rem] lg:shrink-0 lg:border-r"
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+            <Field label="Fill from an order" optional>
+              <Select value={orderId} onValueChange={pickOrder}>
+                <SelectTrigger className="h-9 w-full"><SelectValue placeholder="Choose an order" /></SelectTrigger>
+                <SelectContent>
+                  {plannable.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>{o.order_number}: {o.customer_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-3">
+              <Field label="Start">
+                <Select value={from} onValueChange={(v) => { setFrom(v); setOrderId(""); }}>
+                  <SelectTrigger className="h-9 w-full" aria-label="Start"><SelectValue placeholder="Choose a place" /></SelectTrigger>
+                  <SelectContent>{places.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+              <Button type="button" variant="outline" size="icon" className="row-span-2 size-9 self-center" onClick={swap} aria-label="Swap start and destination" title="Swap start and destination">
+                <ArrowUpDown className="size-4" />
               </Button>
-            ) : null}
-          </div>
-          {error ? <p role="alert" className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{error}</p> : null}
-          <div className="sm:col-span-2 lg:col-span-4">
-            <p className="mb-2 text-sm font-medium">Force a truck change at</p>
-            <div className="flex flex-wrap gap-2">
-              {yards.map((y) => {
-                const on = forced.includes(y.location_id);
-                return (
-                  <button
-                    key={y.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleYard(y.location_id)}
-                    className={cn(
-                      "rounded-full border px-3 py-1 text-xs transition-colors",
-                      on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                    )}
-                  >
-                    {y.name}
-                  </button>
-                );
-              })}
+              <Field label="Destination">
+                <Select value={to} onValueChange={(v) => { setTo(v); setOrderId(""); }}>
+                  <SelectTrigger className="h-9 w-full" aria-label="Destination"><SelectValue placeholder="Choose a place" /></SelectTrigger>
+                  <SelectContent>{places.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Leave these off and the engine picks the yards itself.</p>
+
+            <Field label="Cargo (tonnes)">
+              <Input className="h-9" inputMode="decimal" value={tonnes} onChange={(e) => { setTonnes(e.target.value); setOrderId(""); }} placeholder="For example 40" />
+            </Field>
+
+            <Field label="Force a truck change at" optional>
+              <Select value="" onValueChange={toggleYard}>
+                <SelectTrigger className="h-9 w-full" aria-label="Add a truck change yard" disabled={!freeYards.length}>
+                  <SelectValue placeholder={freeYards.length ? "Add a yard" : "Every yard is added"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {freeYards.map((y) => <SelectItem key={y.id} value={y.location_id}>{y.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {chosenYards.length ? (
+                <ul className="flex flex-wrap gap-1.5 pt-1">
+                  {chosenYards.map((y) => (
+                    <li key={y.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleYard(y.location_id)}
+                        className="inline-flex h-7 items-center gap-1 rounded-full border border-primary bg-primary/10 pl-2.5 pr-1.5 text-xs font-medium text-primary hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-ring"
+                        aria-label={`Remove ${y.name}`}
+                      >
+                        {y.name}
+                        <X className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">Leave empty and the engine picks the yards.</p>
+              )}
+            </Field>
+
+            <details className="group rounded-lg border border-border" open={!!(fuel || margin) || undefined}>
+              <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                Price what-if
+                <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="grid grid-cols-2 gap-3 border-t border-border p-3">
+                <Field label="Diesel, NPR per litre">
+                  <Input className="h-9" inputMode="decimal" value={fuel} onChange={(e) => setFuel(e.target.value)} placeholder="Current rate" />
+                </Field>
+                <Field label="Margin (%)">
+                  <Input className="h-9" inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder="Current rate" />
+                </Field>
+              </div>
+            </details>
           </div>
-        </CardContent>
-      </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_1fr]">
-        <NetworkMap segments={net?.segments ?? []} plan={plan} yards={yards} className="h-[520px] xl:sticky xl:top-20" />
+          <div className="space-y-2 border-t border-border p-4">
+            {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+            <Button type="submit" className="w-full" disabled={planner.isPending}>
+              <Route className="size-4" />
+              {planner.isPending ? "Planning…" : plan ? "Plan again" : "Plan route"}
+            </Button>
+          </div>
+        </form>
 
-        {!plan ? (
-          <EmptyState icon={<Route />} title="No route planned yet" description="Choose a start, a destination and the cargo weight, then plan the route." />
-        ) : (
-          <div className="space-y-4">
-            {plan.blockers.length ? (
-              <Notice tone="destructive" title="This run can't be made">{plan.blockers}</Notice>
-            ) : plan.needs_manual_review ? (
-              <Notice tone="warning" title="Check before quoting">{plan.review_reasons}</Notice>
-            ) : null}
-            <Card>
-              <CardContent className="pt-6">
-                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-5">
-                  <Metric label="Distance" value={km(plan.total_distance_km)} />
-                  <Metric label="Total time" value={hours(plan.total_hours)} />
-                  <Metric label="Truck legs" value={plan.legs.length} />
-                  <Metric label="Truck changes" value={plan.transfers.length} />
-                  <Metric label="Price to quote" value={formatNPR(plan.cost?.final_price_npr)} />
-                </dl>
-              </CardContent>
-            </Card>
-            <Tabs defaultValue="chain">
+        <div className="h-80 min-w-0 lg:h-auto lg:flex-1">
+          <NetworkMap segments={net?.segments ?? []} plan={plan} yards={chosenYards} fitRoads className="size-full rounded-none border-0" />
+        </div>
+      </div>
+
+      {plan ? (
+        <div className="space-y-4">
+          {plan.blockers.length ? (
+            <Notice tone="destructive" title="This run can't be made">{plan.blockers}</Notice>
+          ) : plan.needs_manual_review ? (
+            <Notice tone="warning" title="Check before quoting">{plan.review_reasons}</Notice>
+          ) : null}
+
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-cols-3 lg:grid-cols-5">
+            {[
+              ["Distance", km(plan.total_distance_km)],
+              ["Total time", hours(plan.total_hours)],
+              ["Truck legs", plan.legs.length],
+              ["Truck changes", plan.transfers.length],
+              ["Price to quote", formatNPR(plan.cost?.final_price_npr)],
+            ].map(([label, value]) => (
+              <div key={label} className="bg-card px-4 py-3">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="mt-0.5 font-mono text-lg font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <Tabs defaultValue="chain" className="min-w-0">
               <TabsList>
                 <TabsTrigger value="chain">Truck chain</TabsTrigger>
                 <TabsTrigger value="check">Truck check</TabsTrigger>
-                <TabsTrigger value="cost">Pricing</TabsTrigger>
               </TabsList>
-              <TabsContent value="chain" className="space-y-4">
-                {plan.legs.length ? (
-                  <Card>
-                    <CardHeader><CardTitle className="text-base">Truck per leg</CardTitle></CardHeader>
-                    <CardContent className="grid gap-3 sm:grid-cols-2">
-                      {plan.legs.map((leg) => (
-                        <Field key={leg.sequence} label={`Leg ${leg.sequence}: ${leg.from_location_name} to ${leg.to_location_name}`}>
-                          <Select value={overrides[leg.sequence] ?? AUTO} onValueChange={(v) => setLegTruck(leg.sequence, v)}>
-                            <SelectTrigger className="h-10 w-full"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value={AUTO}>Engine choice ({CATEGORY_SHORT_LABEL[leg.category_code]})</SelectItem>
-                              {CATEGORY_CODES.map((c) => <SelectItem key={c} value={c}>{CATEGORY_SHORT_LABEL[c]} truck</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      ))}
-                    </CardContent>
-                  </Card>
-                ) : null}
+              <TabsContent value="chain">
                 <TransportChain plan={plan} />
               </TabsContent>
               <TabsContent value="check">
                 <TruckCheck plan={plan} />
               </TabsContent>
-              <TabsContent value="cost">
-                <Card><CardContent className="pt-6"><PlanCost plan={plan} /></CardContent></Card>
-              </TabsContent>
             </Tabs>
+
+            <div className="space-y-4 xl:sticky xl:top-20">
+              {plan.legs.length ? (
+                <Card className="gap-0 py-0">
+                  <CardHeader className="border-b border-border py-3.5"><CardTitle className="text-base">Truck per leg</CardTitle></CardHeader>
+                  <CardContent className="space-y-3 py-4">
+                    {plan.legs.map((leg) => (
+                      <Field key={leg.sequence} label={`Leg ${leg.sequence}: ${leg.from_location_name} to ${leg.to_location_name}`}>
+                        <Select value={overrides[leg.sequence] ?? AUTO} onValueChange={(v) => setLegTruck(leg.sequence, v)}>
+                          <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={AUTO}>Engine choice ({CATEGORY_SHORT_LABEL[leg.category_code]})</SelectItem>
+                            {CATEGORY_CODES.map((c) => <SelectItem key={c} value={c}>{CATEGORY_SHORT_LABEL[c]} truck</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    ))}
+                  </CardContent>
+                </Card>
+              ) : null}
+              <Card className="gap-0 py-0">
+                <CardHeader className="border-b border-border py-3.5"><CardTitle className="text-base">Price</CardTitle></CardHeader>
+                <CardContent className="py-3"><PlanCost plan={plan} /></CardContent>
+              </Card>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

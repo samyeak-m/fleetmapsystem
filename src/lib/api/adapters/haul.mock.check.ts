@@ -82,6 +82,36 @@ async function main() {
   const edited = (await api.getNetwork()).categories[0];
   assert.ok(edited !== cat && edited.width_m === 3, "an edit replaces the row so the UI re-renders");
 
+  const netBefore = await api.getNetwork();
+  const linked = new Set(netBefore.segments.flatMap((g) => [`${g.from_location_id}|${g.to_location_id}`, `${g.to_location_id}|${g.from_location_id}`]));
+  const [p, q] = (() => {
+    for (const x of netBefore.locations) for (const y of netBefore.locations) if (x.id !== y.id && !linked.has(`${x.id}|${y.id}`)) return [x, y];
+    throw new Error("every pair is already linked");
+  })();
+  const road = { name: "Test feeder road", highway_ref: null, from_location_id: p.id, to_location_id: q.id, distance_km: 900, road_condition: "caution" as const, passability: "open" as const, max_vehicle_category: "T10" as const, road_width_m: 5, gradient_percent: 8, bridge_max_tonnes: null, hazards: ["Rockfall"], surveyor_notes: null };
+  await rejects(api.createSegment({ ...road, to_location_id: p.id }), /two different places/);
+  await rejects(api.createSegment({ ...road, distance_km: 0.1 }), /straight line/);
+  await rejects(api.createSegment({ ...road, road_width_m: 1 }), /Width/);
+  await rejects(api.createSegment({ ...road, name: " " }), /Road name is required/);
+  const existing = netBefore.segments[0];
+  await rejects(api.createSegment({ ...road, from_location_id: existing.to_location_id, to_location_id: existing.from_location_id }), /already on the network/);
+  await rejects(api.createSegment({ ...road, road_condition: "blocked" }), /closed to traffic/);
+  const made = await api.createSegment(road);
+  const netAfter = await api.getNetwork();
+  assert.equal(netAfter.segments.length, netBefore.segments.length + 1);
+  assert.ok(netAfter.segments !== netBefore.segments, "a new road replaces the list so the map re-renders");
+  assert.equal(made.geometry_source, "approximate");
+  await rejects(api.createSegment(road), /already on the network/);
+
+  await rejects(api.updateSegment({ id: made.id, road_condition: "blocked", passability: "open", hazards: [] }), /closed to traffic/);
+  const blocked = await api.updateSegment({ id: made.id, road_condition: "blocked", passability: "blocked", hazards: ["Rockfall", "Landslide", "Landslide"] });
+  assert.deepEqual(blocked.hazards, ["Rockfall", "Landslide"], "repeat hazards collapse");
+  const afterBlock = await api.getNetwork();
+  assert.ok(afterBlock.segments !== netAfter.segments && afterBlock.segments.find((g) => g.id === made.id)?.passability === "blocked");
+  const reopened = await api.updateSegment({ id: made.id, road_condition: "caution", passability: "open", hazards: ["Rockfall"] });
+  assert.equal(reopened.passability, "open");
+  await rejects(api.updateSegment({ id: "nope", road_condition: "good", passability: "open", hazards: [] }), /not found|Road/);
+
   console.log("haul mock: all checks passed");
 }
 

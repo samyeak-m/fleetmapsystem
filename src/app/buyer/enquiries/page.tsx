@@ -21,7 +21,7 @@ export default function BuyerEnquiriesPage() {
           {isLoading ? (
             <div className="space-y-2 p-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
           ) : enquiries.length ? (
-            <OrdersTable orders={enquiries} />
+            <OrdersTable detailPath="/buyer/orders" orders={enquiries} />
           ) : (
             <EmptyState icon={<ClipboardList />} title="No open enquiries" className="m-4" />
           )}

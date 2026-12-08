@@ -9,9 +9,11 @@ import type {
   MapLocation,
   Order,
   OrderItem,
+  Passability,
   Priority,
   PricingConfig,
   Project,
+  RoadCondition,
   RoadSegment,
   RoutePlan,
   RoutePlanRequest,
@@ -128,8 +130,34 @@ export interface Replan {
   vehicle_overrides?: Record<string, VehicleCategoryCode>;
 }
 
+export interface NewRoadSegment {
+  name: string;
+  highway_ref: string | null;
+  from_location_id: string;
+  to_location_id: string;
+  distance_km: number;
+  road_condition: RoadCondition;
+  passability: Passability;
+  max_vehicle_category: VehicleCategoryCode;
+  road_width_m: number;
+  gradient_percent: number;
+  bridge_max_tonnes: number | null;
+  hazards: string[];
+  surveyor_notes: string | null;
+}
+
+/** Closing or reopening a road. A blocked road has both condition and traffic set to blocked. */
+export interface SegmentStatus {
+  id: string;
+  road_condition: RoadCondition;
+  passability: Passability;
+  hazards: string[];
+}
+
 export interface HaulApi {
   getNetwork(): Promise<NetworkSnapshot>;
+  createSegment(input: NewRoadSegment): Promise<RoadSegment>;
+  updateSegment(input: SegmentStatus): Promise<RoadSegment>;
   planRoute(input: PlanInput): Promise<RoutePlan>;
 
   getPricing(): Promise<PricingConfig>;

@@ -17,7 +17,7 @@ export function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("flex flex-col rounded-xl border border-border bg-card p-5 shadow-xs", className)}>
+    <section className={cn("flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs", className)}>
       <h3 className="text-sm font-semibold">{title}</h3>
       <div className="mt-4 min-h-0 flex-1">{children}</div>
     </section>

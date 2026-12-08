@@ -18,7 +18,7 @@ export default function BuyerOrdersPage() {
           {isLoading ? (
             <div className="space-y-2 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
           ) : orders && orders.length ? (
-            <OrdersTable orders={orders} />
+            <OrdersTable detailPath="/buyer/orders" orders={orders} />
           ) : (
             <EmptyState icon={<Package />} title="No orders yet" description="Start from the marketplace." className="m-4" />
           )}

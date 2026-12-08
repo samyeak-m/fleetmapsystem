@@ -1,9 +1,17 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Order } from "@/types";
+import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { formatNPR, formatDate, formatNumber, unitLabel } from "@/lib/formatting";
 
-export function OrdersTable({ orders, limit }: { orders: Order[]; limit?: number }) {
+/** `detailPath` is the role's order list, e.g. "/supplier/orders"; rows open `${detailPath}/${code}`. */
+export function OrdersTable({ orders, limit, detailPath }: { orders: Order[]; limit?: number; detailPath: string }) {
+  const href = useWorkspaceHref();
+  const router = useRouter();
+  const to = (o: Order) => href(`${detailPath}/${encodeURIComponent(o.code)}`);
   return (
     <Table>
       <TableHeader>
@@ -19,8 +27,12 @@ export function OrdersTable({ orders, limit }: { orders: Order[]; limit?: number
       </TableHeader>
       <TableBody>
         {orders.slice(0, limit).map((o) => (
-          <TableRow key={o.id}>
-            <TableCell className="font-mono text-xs text-muted-foreground">{o.code}</TableCell>
+          <TableRow key={o.id} onClick={() => router.push(to(o))} className="cursor-pointer">
+            <TableCell className="font-mono text-xs text-muted-foreground">
+              <Link href={to(o)} onClick={(e) => e.stopPropagation()} className="rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                {o.code}
+              </Link>
+            </TableCell>
             <TableCell>
               <span className="block font-medium">{o.productName}</span>
               <span className="block text-xs text-muted-foreground">{o.supplierName}</span>

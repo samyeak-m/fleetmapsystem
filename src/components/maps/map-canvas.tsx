@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { createRoot } from "react-dom/client";
 import { ArrowLeftRight, CircleDot, Construction, Container, Flag, Mountain, TriangleAlert, Truck, Warehouse, Waves, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ROUTE_COLORS } from "./route-colors";
+import { ALT_ROUTE_COLOR, ROUTE_COLORS } from "./route-colors";
 import type { LatLng } from "@/types";
 
 // Turbopack can't resolve maplibre's inline worker URL; serve the self-contained worker from /public.
@@ -56,13 +56,14 @@ export interface MapMarker {
 }
 
 export type RouteChoice = { id: string; line: GeoJSON.Position[] };
-export const ALT_ROUTE_COLOR = "#3d8fe0";
+const SELECTED_COLOR = "#e87532";
 
 export interface MapCanvasProps {
   center?: LatLng;
   zoom?: number;
   markers?: MapMarker[];
   route?: GeoJSON.LineString | GeoJSON.MultiLineString | null;
+  routeLabel?: string;
   /** Routes on offer but not chosen, drawn dashed under the chosen one. */
   alternatives?: RouteChoice[] | null;
   highlight?: string | null;
@@ -73,8 +74,15 @@ export interface MapCanvasProps {
   /** Road conditions follow the route, so draw them over it at the same weight. */
   roadsOnRoute?: boolean;
   onPick?: (p: LatLng) => void;
+  /** The marker to enlarge and label, e.g. the row picked in a list beside the map. */
+  selected?: string | null;
+  onMarkerClick?: (id: string) => void;
+  /** Frame every marker whenever nothing is in focus. */
+  fitMarkers?: boolean;
+  /** Frame the drawn roads whenever no route is shown. */
+  fitRoads?: boolean;
   /** Fly the camera here whenever it changes. */
-  focus?: LatLng | null;
+  focus?: (LatLng & { zoom?: number }) | null;
   className?: string;
 }
 
@@ -89,7 +97,7 @@ const MARKER: Record<MapMarker["kind"], { color: string; label: string; icon: Lu
   yard: { color: "#5a4f7c", label: "Transfer yard", icon: Container },
 };
 
-const BADGE = { md: ["size-8", "size-4"], sm: ["size-6", "size-3.5"], xs: ["size-5 border", "size-3"] } as const;
+const BADGE = { lg: ["size-11 border-[3px]", "size-5"], md: ["size-8", "size-4"], sm: ["size-6", "size-3.5"], xs: ["size-5 border", "size-3"] } as const;
 
 function IconBadge({ icon: Icon, color, size = "md", square }: { icon: LucideIcon; color: string; size?: keyof typeof BADGE; square?: boolean }) {
   return (
@@ -106,15 +114,18 @@ function IconBadge({ icon: Icon, color, size = "md", square }: { icon: LucideIco
   );
 }
 
-function mountMarker(map: maplibregl.Map, lng: number, lat: number, label: string, node: React.ReactNode) {
+function mountMarker(map: maplibregl.Map, lng: number, lat: number, label: string, node: React.ReactNode, opts: { open?: boolean; onClick?: () => void } = {}) {
   const el = document.createElement("div");
   el.style.cursor = "pointer";
+  if (opts.open) el.style.zIndex = "2";
+  if (opts.onClick) el.addEventListener("click", opts.onClick);
   const root = createRoot(el);
   root.render(node);
   const marker = new maplibregl.Marker({ element: el })
     .setLngLat([lng, lat])
-    .setPopup(new maplibregl.Popup({ offset: 18, closeButton: false }).setText(label))
+    .setPopup(new maplibregl.Popup({ offset: opts.open ? 26 : 18, closeButton: false, closeOnClick: !opts.open }).setText(label))
     .addTo(map);
+  if (opts.open) marker.togglePopup();
   return () => {
     marker.remove();
     setTimeout(() => root.unmount());
@@ -126,6 +137,7 @@ export function MapCanvas({
   zoom = 11.5,
   markers = [],
   route = null,
+  routeLabel,
   alternatives = null,
   highlight = null,
   onHoverAlternative,
@@ -135,6 +147,10 @@ export function MapCanvas({
   roadsOnRoute = false,
   onPick,
   focus = null,
+  selected = null,
+  onMarkerClick,
+  fitMarkers = false,
+  fitRoads = false,
   className,
 }: MapCanvasProps) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -145,10 +161,10 @@ export function MapCanvas({
   const onlyCondition = only && conditions.includes(only) ? only : null;
   // Over a route every condition at once would hide which route is chosen, so there they show on demand.
   const roadsVisible = showRoads && !!roads && (!roadsOnRoute || !!onlyCondition);
-  const handlers = React.useRef({ onPick, onHoverAlternative, onChooseAlternative });
+  const handlers = React.useRef({ onPick, onHoverAlternative, onChooseAlternative, onMarkerClick });
   React.useEffect(() => {
-    handlers.current = { onPick, onHoverAlternative, onChooseAlternative };
-  }, [onPick, onHoverAlternative, onChooseAlternative]);
+    handlers.current = { onPick, onHoverAlternative, onChooseAlternative, onMarkerClick };
+  }, [onPick, onHoverAlternative, onChooseAlternative, onMarkerClick]);
   const baseCursor = onPick ? "default" : "";
 
   // init
@@ -236,7 +252,10 @@ export function MapCanvas({
       handlers.current.onPick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
     mapRef.current = map;
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(ref.current);
     return () => {
+      resize.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -250,8 +269,25 @@ export function MapCanvas({
 
   React.useEffect(() => {
     const map = mapRef.current;
-    if (map && ready && focus) map.flyTo({ center: [focus.lng, focus.lat], zoom: 15, duration: reduceMotion() ? 0 : 900 });
+    if (map && ready && focus) map.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? 15, duration: reduceMotion() ? 0 : 900 });
   }, [focus, ready]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !fitMarkers || focus || markers.length < 2) return;
+    const b = new maplibregl.LngLatBounds();
+    for (const m of markers) b.extend([m.lng, m.lat]);
+    map.fitBounds(b, { padding: 60, maxZoom: 13, duration: reduceMotion() ? 0 : 700 });
+  }, [fitMarkers, markers, focus, ready]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !fitRoads || route || focus) return;
+    const pts = roads?.features.flatMap((f) => (f.geometry.type === "LineString" ? f.geometry.coordinates : [])) ?? [];
+    if (pts.length < 2) return;
+    const b = pts.reduce((acc, c) => acc.extend(c as [number, number]), new maplibregl.LngLatBounds(pts[0] as [number, number], pts[0] as [number, number]));
+    map.fitBounds(b, { padding: 40, maxZoom: 11, duration: reduceMotion() ? 0 : 500 });
+  }, [fitRoads, roads, route, focus, ready]);
 
   // roads layer
   React.useEffect(() => {
@@ -331,10 +367,17 @@ export function MapCanvas({
     const map = mapRef.current;
     if (!map || !ready) return;
     const removers = markers.map((mk) =>
-      mountMarker(map, mk.lng, mk.lat, mk.label, <IconBadge icon={MARKER[mk.kind].icon} color={MARKER[mk.kind].color} />),
+      mk.id === selected
+        ? mountMarker(map, mk.lng, mk.lat, mk.label, <IconBadge icon={MARKER[mk.kind].icon} color={SELECTED_COLOR} size="lg" />, {
+            open: true,
+            onClick: () => handlers.current.onMarkerClick?.(mk.id),
+          })
+        : mountMarker(map, mk.lng, mk.lat, mk.label, <IconBadge icon={MARKER[mk.kind].icon} color={MARKER[mk.kind].color} />, {
+            onClick: () => handlers.current.onMarkerClick?.(mk.id),
+          }),
     );
     return () => removers.forEach((r) => r());
-  }, [markers, ready]);
+  }, [markers, selected, ready]);
 
   // hazard icons at the middle of each flagged road
   React.useEffect(() => {
@@ -371,7 +414,7 @@ export function MapCanvas({
               {ROUTE_COLORS.slice(0, route?.type === "MultiLineString" ? Math.min(route.coordinates.length, ROUTE_COLORS.length) : 1).map((c) => (
                 <span key={c} className="h-1.5 w-5 rounded-full" style={{ background: c }} />
               ))}
-              {route?.type === "MultiLineString" && route.coordinates.length > 1 ? "Delivery routes" : "Delivery route"}
+              {routeLabel ?? (route?.type === "MultiLineString" && route.coordinates.length > 1 ? "Delivery routes" : "Delivery route")}
             </li>
           ) : null}
           {alternatives?.length ? (

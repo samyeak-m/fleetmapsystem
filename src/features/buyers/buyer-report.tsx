@@ -199,7 +199,7 @@ export function BuyerReportView({ id }: { id: string }) {
                       {formatDate(o.createdAt)}
                     </span>
                   </TableCell>
-                  <TableCell className="max-w-64">
+                  <TableCell className="whitespace-normal max-w-64">
                     <span className="block truncate">{o.productName}</span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {o.supplierName}

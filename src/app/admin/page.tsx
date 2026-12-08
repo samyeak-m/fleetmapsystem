@@ -34,7 +34,7 @@ export default function AdminOverview() {
       <Card className="gap-0 overflow-hidden">
         <CardHeader className="flex-row items-center justify-between border-b py-4 [.border-b]:pb-4">
           <CardTitle>Road conditions needing attention</CardTitle>
-          <Button variant="ghost" size="sm" asChild><Link href="/admin/roads">View all</Link></Button>
+          <Button variant="ghost" size="sm" asChild><Link href="/admin/dispatcher/area?tab=reports">View all</Link></Button>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (

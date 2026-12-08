@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useWorkspaceHref } from "@/components/layout/workspace-href";
 import { toast } from "sonner";
-import { Package, Trash2 } from "lucide-react";
+import { ArrowRight, Package, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,6 +25,7 @@ import { NewHaulOrderDialog } from "@/features/haul/dialogs";
 import { useCreateHaulDelivery, useDeleteHaulOrder, useHaulOrders } from "@/lib/api/haul-hooks";
 import type { HaulOrder } from "@/lib/api/haul-types";
 import { formatDate } from "@/lib/formatting";
+import { cn } from "@/lib/utils";
 import { ORDER_STATUS_LABEL, ORDER_STATUSES, PRIORITY_LABEL } from "@/lib/network/constants";
 import type { OrderStatus } from "@/lib/network/types";
 
@@ -74,53 +75,62 @@ export default function HaulOrdersPage() {
           ) : !shown.length ? (
             <EmptyState icon={<Package />} title="No orders here" className="m-4" />
           ) : (
-            <Table>
+            <Table className="min-w-[56rem] table-fixed">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Order</TableHead>
+                  <TableHead className="w-[20%] 2xl:w-[24%]">Client</TableHead>
                   <TableHead>Lane</TableHead>
-                  <TableHead>Load</TableHead>
-                  <TableHead>Needed by</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead className="w-[20%] 2xl:w-[24%]">Load</TableHead>
+                  <TableHead className="w-44">Status</TableHead>
+                  <TableHead className="w-56 text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {shown.map((o) => (
-                  <TableRow key={o.id} className="align-top">
-                    <TableCell>
-                      <span className="block font-mono text-xs text-muted-foreground">{o.order_number}</span>
-                      <span className="block font-medium">{o.customer_name}</span>
-                      {o.priority !== "standard" ? <span className="text-xs text-destructive">{PRIORITY_LABEL[o.priority]} priority</span> : null}
-                    </TableCell>
-                    <TableCell className="max-w-64 text-sm">
-                      <span className="block">{o.factory_name}</span>
-                      <span className="block text-xs text-muted-foreground">to {o.project_name}</span>
-                    </TableCell>
-                    <TableCell className="max-w-56">
-                      <span className="block font-mono">{tonnes(o.total_weight_kg)}</span>
-                      <span className="block truncate text-xs text-muted-foreground" title={o.items.map((i) => i.material_name).join(", ")}>
-                        {o.items.map((i) => i.material_name).join(", ")}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(o.expected_delivery_date)}</TableCell>
-                    <TableCell><HaulBadge status={o.status} label={ORDER_STATUS_LABEL} /></TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        {o.delivery_id ? (
-                          <Button size="sm" variant="outline" asChild>
-                            <Link href={href(`/dispatcher/shipments?d=${o.delivery_id}`)}>View shipment</Link>
-                          </Button>
-                        ) : (
-                          <>
-                            <Button size="sm" onClick={() => plan(o)} disabled={deliver.isPending}>Create delivery</Button>
-                            <DeleteOrder order={o} />
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {shown.map((o) => {
+                  const materials = o.items.map((i) => i.material_name).join(", ");
+                  return (
+                    <TableRow key={o.id} className="[&>td]:h-auto [&>td]:py-3.5 [&>td]:align-top [&>td]:whitespace-normal">
+                      <TableCell>
+                        <span className="block font-medium">{o.customer_name}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <span className="font-mono">{o.order_number}</span>
+                          {o.priority !== "standard" ? (
+                            <span className={cn("rounded px-1.5 py-px font-medium", o.priority === "critical" ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning")}>
+                              {PRIORITY_LABEL[o.priority]} priority
+                            </span>
+                          ) : null}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {o.factory_name}
+                        <ArrowRight aria-label="to" className="mx-1 inline size-3.5 align-[-2px] text-muted-foreground" />
+                        <span className="text-muted-foreground">{o.project_name}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="block font-mono font-medium">{tonnes(o.total_weight_kg)}</span>
+                        <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground" title={materials}>{materials}</span>
+                      </TableCell>
+                      <TableCell>
+                        <HaulBadge status={o.status} label={ORDER_STATUS_LABEL} />
+                        <span className="mt-1.5 block text-xs text-muted-foreground">Needed by {formatDate(o.expected_delivery_date)}</span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-1">
+                          {o.delivery_id ? (
+                            <Button size="sm" variant="outline" asChild>
+                              <Link href={href(`/dispatcher/shipments?d=${o.delivery_id}`)}>View shipment</Link>
+                            </Button>
+                          ) : (
+                            <>
+                              <Button size="sm" onClick={() => plan(o)} disabled={deliver.isPending}>Create delivery</Button>
+                              <DeleteOrder order={o} />
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}

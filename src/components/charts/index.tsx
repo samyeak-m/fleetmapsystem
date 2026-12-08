@@ -42,17 +42,20 @@ function useSize<T extends HTMLElement>() {
 
 function DataTable({ caption, rows, format }: { caption: string; rows: Datum[]; format: ValueFormat }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.label}>
-            <th scope="row">{r.label}</th>
-            <td>{formatValue(r.value, format)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    // Tables ignore the 1px box sr-only sets, so a long one would still push the page taller.
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <th scope="row">{r.label}</th>
+              <td>{formatValue(r.value, format)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -163,7 +166,7 @@ export function TimeChart({
             })
           )}
 
-          {shown == null ? (
+          {shown == null && points[last].value ? (
             <text
               x={x(last)}
               y={y(points[last].value) - 12}

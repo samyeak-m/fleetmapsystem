@@ -3,7 +3,8 @@ import { db, type NetworkStore } from "@/lib/network/store";
 import { planRoute, type RouteNetwork } from "@/lib/network/route-engine";
 import { planSharedLoad } from "@/lib/network/shared-load";
 import { estimateFromPlan } from "@/lib/network/inquiry";
-import { CATEGORY_CODES } from "@/lib/network/constants";
+import { CATEGORY_CODES, CONDITION_ORDER, PASSABILITY_LABEL } from "@/lib/network/constants";
+import { haversineKm } from "@/lib/network/geo";
 import { CATEGORY_LIMITS, PRICING_LIMITS } from "@/lib/network/limits";
 import { LEG_STATUS_LABEL, isLegDone, nextLegStatus } from "@/lib/network/legs";
 import type {
@@ -13,6 +14,7 @@ import type {
   DeliveryStatus,
   Inquiry,
   Order,
+  RoadSegment,
   RoutePlan,
   VehicleCategory,
 } from "@/lib/network/types";
@@ -22,6 +24,8 @@ import type {
   HaulDelivery,
   HaulOrder,
   NewInquiry,
+  NewRoadSegment,
+  SegmentStatus,
   PlanInput,
   PricingOverrides,
   Replan,
@@ -295,6 +299,72 @@ export const haulMock: HaulApi = {
       projects: s.projects,
       customers: s.customers,
     };
+  },
+
+  async createSegment(input: NewRoadSegment) {
+    await delay();
+    const s = db();
+    const from = s.locations.find((l) => l.id === input.from_location_id) ?? invalid("Choose where the road starts.");
+    const to = s.locations.find((l) => l.id === input.to_location_id) ?? invalid("Choose where the road ends.");
+    if (from.id === to.id) invalid("A road must join two different places.");
+    if (s.segments.some((g) => (g.from_location_id === from.id && g.to_location_id === to.id) || (g.from_location_id === to.id && g.to_location_id === from.id))) {
+      invalid(`A road between ${from.name} and ${to.name} is already on the network. Edit that one instead.`);
+    }
+    if (!CONDITION_ORDER.includes(input.road_condition)) invalid("Choose the road condition.");
+    if (!(input.passability in PASSABILITY_LABEL)) invalid("Choose whether the road is open.");
+    if (!CATEGORY_CODES.includes(input.max_vehicle_category)) invalid("Choose the largest truck allowed.");
+    if ((input.road_condition === "blocked") !== (input.passability === "blocked")) invalid("A blocked road must be closed to traffic, and a closed road marked blocked.");
+    const straight = haversineKm([from.latitude, from.longitude], [to.latitude, to.longitude]);
+    const distance = range(input.distance_km, "Length (km)", 0.1, 1000);
+    if (distance < straight * 0.95) invalid(`Length can't be shorter than the ${straight.toFixed(1)} km straight line between ${from.name} and ${to.name}.`);
+    const hazards = (input.hazards ?? []).map((h) => text(h, "Each hazard", 80));
+    if (hazards.length > 10) invalid("List at most 10 hazards.");
+    const segment: RoadSegment = {
+      id: uid("seg"),
+      name: text(input.name, "Road name"),
+      highway_ref: optionalText(input.highway_ref, "Highway number", 20),
+      from_location_id: from.id,
+      to_location_id: to.id,
+      start_latitude: from.latitude,
+      start_longitude: from.longitude,
+      end_latitude: to.latitude,
+      end_longitude: to.longitude,
+      geometry: [[from.latitude, from.longitude], [to.latitude, to.longitude]],
+      geometry_source: "approximate",
+      distance_km: distance,
+      surface: null,
+      road_condition: input.road_condition,
+      road_width_m: range(input.road_width_m, "Width (m)", 2, 30),
+      max_vehicle_category: input.max_vehicle_category,
+      bridge_restriction: null,
+      bridge_max_tonnes: input.bridge_max_tonnes == null ? null : range(input.bridge_max_tonnes, "Bridge limit (t)", 1, 200),
+      max_axle_load_tonnes: null,
+      max_height_m: null,
+      gradient_percent: range(input.gradient_percent, "Steepest gradient (%)", 0, 40),
+      min_turning_radius_m: null,
+      passability: input.passability,
+      hazards,
+      surveyor_notes: optionalText(input.surveyor_notes, "Notes"),
+      last_surveyed_at: now(),
+      data_source: "call_center",
+      updated_at: now(),
+    };
+    s.segments = [...s.segments, segment];
+    return segment;
+  },
+
+  async updateSegment({ id, road_condition, passability, hazards }: SegmentStatus) {
+    await delay();
+    const s = db();
+    const seg = s.segments.find((g) => g.id === id) ?? missing("Road");
+    if (!CONDITION_ORDER.includes(road_condition)) invalid("Choose the road condition.");
+    if (!(passability in PASSABILITY_LABEL)) invalid("Choose whether the road is open.");
+    if ((road_condition === "blocked") !== (passability === "blocked")) invalid("A blocked road must be closed to traffic, and a closed road marked blocked.");
+    const list = [...new Set((hazards ?? []).map((h) => text(h, "Each hazard", 80)))];
+    if (list.length > 10) invalid("List at most 10 hazards.");
+    const next: RoadSegment = { ...seg, road_condition, passability, hazards: list, data_source: "call_center", last_surveyed_at: now(), updated_at: now() };
+    s.segments = s.segments.map((g) => (g.id === id ? next : g));
+    return next;
   },
 
   async planRoute(input) {
